@@ -1,35 +1,12 @@
-/* В примере фон под меню и в вырезах билетов совпадает с фоном страницы. */
-html.mini-layout,
-.mini-nav,
-:is(.mini-hero, .mini-wallet-ticket .mini-wallet-summary)::before,
-:is(.mini-hero, .mini-wallet-ticket .mini-wallet-summary)::after {
-  background-color: #fff;
-}
+/* Общие компоненты используют исходные стили мини-аппа. Здесь только
+   адаптация контейнера примера и элементы, которых нет в публичном API. */
 #demo-screen {
   display: contents;
 }
-#demo-screen > :is(#sell-page, #withdraw-page, #mini-profile) {
-  padding-top: var(--mini-heading-top);
-}
-/* На узких экранах свободное место делят строки цен. Слоганы остаются
-   над меню даже при загрузке, а длинные списки прокручиваются как обычно. */
-#content:has(#sell-page:not([data-selection])) {
-  display: flex;
-  flex-direction: column;
-  min-height: min(var(--mini-room), 700px);
-}
-#demo-screen > #sell-page:not([data-selection]),
-#demo-screen .mini-market,
-#demo-screen #containers {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
-#demo-screen #containers .mini-case {
-  flex-grow: 1;
-}
-#demo-screen .mini-promises {
-  margin-bottom: 15px;
+@container (max-width: 370px) {
+  #demo-screen > :is(#sell-page, #history, #withdraw-page, #mini-profile) {
+    --mini-gutter: 12px;
+  }
 }
 #demo-screen :is(.mini-history-head, .mini-history-link, .mini-record-icon, .trade-privacy-link) svg,
 #demo-dialog .trade-privacy-link svg {
@@ -46,61 +23,16 @@ html.mini-layout,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-#demo-screen .mini-history-link,
-.link-form .trade-privacy-link {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+#demo-screen button.mini-history-link,
+.link-form button.trade-privacy-link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--ink);
-  font-weight: 620;
-  font-size: 13px;
-}
-#demo-screen .link-form .trade-privacy-link {
-  font-weight: 530;
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: inherit;
 }
 .link-form .trade-privacy-link svg {
   width: 14px;
   height: 14px;
-}
-.link-form .trade-field {
-  display: block;
-  position: relative;
-  width: 100%;
-}
-.link-form .trade-field svg {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  left: 11px;
-  top: 13px;
-  pointer-events: none;
-}
-.link-form textarea {
-  display: block;
-  width: 100%;
-  border: 1.75px solid var(--ink);
-  border-radius: 11px;
-  padding: 10px 8px 10px 36px;
-  line-height: 21px;
-  background: var(--field);
-  color: var(--ink);
-  resize: vertical;
-}
-.link-form .demo-submit {
-  width: 100%;
-  margin-top: 7px;
-}
-#mini-slogans {
-  transition: transform 1s ease;
-}
-#mini-slogans.demo-next {
-  transform: translateY(-100%);
 }
 .mini-case-art {
   position: relative;
@@ -130,23 +62,13 @@ html.mini-layout,
 .demo-search::placeholder {
   font-size: 14px;
 }
+/* «Все цены» читает доступный в API JSON-прайс. Рамка, тень и фон окна
+   приходят из общего dialog, как у остальных окон мини-аппа. */
 #demo-dialog {
   margin: auto;
   padding: 16px;
-  width: 410px;
-  border-radius: 19px;
-  border: 2px solid var(--ink);
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 2px 5px var(--ink);
-  overflow: auto;
   font-size: 14px;
   line-height: 1.45;
-  overscroll-behavior: contain;
-}
-#demo-dialog::backdrop {
-  background: #231b2b66;
-  backdrop-filter: blur(3px);
 }
 #demo-dialog header {
   display: flex;
@@ -167,17 +89,6 @@ html.mini-layout,
   border-radius: 50%;
   flex: none;
   padding: 0;
-}
-#account-picker .link-form {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 12px;
-}
-#account-picker .link-instructions {
-  font-size: 12px;
 }
 #demo-dialog p {
   margin: 11px 0;
@@ -221,9 +132,6 @@ html.mini-layout,
 }
 .avatar {
   position: relative;
-}
-#account-picker .trade-field {
-  flex-basis: 100%;
 }
 #sale .inventory-search svg,
 #sale .unavailable-heading svg {
@@ -283,23 +191,4 @@ html.mini-layout,
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-@media (max-width: 370px) {
-  #content {
-    --mini-gutter: 11px;
-  }
-}
-@media (max-width: 330px) {
-  #sale .link-ticket .link-form {
-    gap: 0 6px;
-  }
-  #sale .link-ticket .link-instructions,
-  #demo-screen .link-form .trade-privacy-link {
-    font-size: 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #mini-slogans {
-    transition: none;
-  }
 }

@@ -1,29 +1,32 @@
 <!doctype html><html lang="ru" class="mini-layout">
 <head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#fffaf0">
   <title>wannasell · Скины и кейсы CS2</title>
   <link rel="stylesheet" href="/styles/portal.css">
   <link rel="stylesheet" href="/styles/secondary.css">
+  <link rel="stylesheet" href="/styles/deal-creation.css">
   <link rel="stylesheet" href="/styles/showroom.css">
   <link rel="stylesheet" href="/styles/sale.css">
-  <link rel="stylesheet" href="/styles/deal-creation.css">
-  <link rel="stylesheet" href="/styles/wallet-operations.css">
+  <link rel="stylesheet" href="/styles/account-picker.css">
   <link rel="stylesheet" href="/styles/cooperation.css">
   <link rel="stylesheet" href="/styles/miniapp.css">
-  <link rel="stylesheet" href="/styles/account-picker.css">
   <link rel="stylesheet" href="/styles/mini-sale.css">
+  <link rel="stylesheet" href="/styles/wallet-operations.css">
   <link rel="stylesheet" href="/styles/mini-wallet.css">
   <link rel="stylesheet" href="/styles/mini-deals.css">
   <link rel="stylesheet" href="/styles/inventory.css">
   <link rel="stylesheet" href="/styles/wallet.css">
+  <script defer src="/js/item-search.js"></script>
   <script defer src="/js/client.js"></script>
   <script defer src="/js/inventory-stream.js"></script>
   <script defer src="/js/api.js"></script>
   <script defer src="/js/wallet.js"></script>
+  <script defer src="/js/interactions.js"></script>
   <script defer src="/js/app.js"></script>
   <script defer src="/js/start.js"></script>
 </head>
-<body><main id="content"><aside id="open-deals" hidden></aside><div id="demo-screen"></div></main>
+<body><main id="content"><aside id="open-deals" aria-label="Незавершённые продажи" hidden></aside><div id="demo-screen"></div></main>
 <nav class="mini-nav" aria-label="Разделы">
     <a href="#" data-tab="home"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 7.5-6.3a2.3 2.3 0 0 1 3 0L21 10v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z"/></svg></span>Главная</a>
     <a href="#" data-tab="sell"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 9 2.5-4h13L21 9v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm0 0h18m-11 0v3h4V9M9 5V3h6v2"/></svg></span>Продать</a>
@@ -32,7 +35,7 @@
   </nav>
 <dialog id="demo-dialog" aria-labelledby="dialog-title"></dialog>
 <dialog id="deal-dialog" aria-labelledby="deal-dialog-title"></dialog>
-<dialog id="mini-sale-details" aria-labelledby="mini-sale-title"></dialog>
+<dialog id="mini-sale-details" class="mini-details" aria-labelledby="mini-sale-title" autofocus></dialog>
 <template id="home-template">
 <div id="sell-page">
       <h1 class="mini-home-title">Скины и кейсы CS2</h1>

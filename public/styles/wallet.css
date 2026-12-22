@@ -50,26 +50,3 @@
     font-size: 11px;
   }
 }
-@media (max-width: 330px) {
-  #demo-screen #wallet .mini-record-sub {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  #demo-screen #wallet .mini-record-title {
-    font-size: 11px;
-  }
-  #demo-screen #wallet #payout-network b {
-    display: none;
-  }
-  #demo-screen #wallet .currency-trigger {
-    gap: 4px;
-    padding-inline: 5px;
-  }
-  #demo-screen #wallet .currency-trigger b {
-    font-size: 12px;
-  }
-  #demo-screen #wallet .demo-address-line .field-label {
-    font-size: 12px;
-  }
-}
