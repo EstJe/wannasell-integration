@@ -12,7 +12,7 @@ const miniWordmark = `<span class="inline-brand"><img class="brand-star" src="/a
 // Данные приходят через api(). Хост может добавить действия для своих
 // аккаунтов и кошельков, например выбор из адресной книги.
 function startMiniApp(document, homeTemplate, api, options = {}) {
-  const { linkAction, addressAction, tradeAction, now = Date.now, pageSize = 25 } = options;
+  const { linkAction, addressAction, tradeAction, now = Date.now, pageSize = 25, offlineImages } = options;
   const window = document.defaultView;
   const root = document.querySelector('#demo-screen');
   const banner = document.querySelector('#open-deals');
@@ -140,19 +140,26 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
   }
   document.addEventListener('error', hideBrokenImage, true);
 
-  function itemPicture(item, fallback = '') {
-    const url = drawings[item.market_hash_name] || item.icon_url;
+  // Встроенное демо берёт изображения только из локального набора.
+  // В рабочем проекте используем оригинальные URL из ответов API.
+  function imageURL(url) {
+    return offlineImages ? offlineImages[url] : url;
+  }
+
+  function itemPicture(item, fallback = '', artwork) {
+    const url = artwork || imageURL(item.icon_url);
     return url ? `<img src="${esc(url)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : fallback;
   }
 
-  function image(item) {
-    return `<span class="mini-case-art">${icons.box}${itemPicture(item)}</span>`;
+  function image(item, artwork) {
+    return `<span class="mini-case-art">${icons.box}${itemPicture(item, '', artwork)}</span>`;
   }
 
   function portrait(account) {
     const letter = Array.from(account.display_name || 'S')[0];
-    const picture = account.avatar_url
-      ? `<img src="${esc(account.avatar_url)}" referrerpolicy="no-referrer" alt="">`
+    const url = imageURL(account.avatar_url);
+    const picture = url
+      ? `<img src="${esc(url)}" referrerpolicy="no-referrer" alt="">`
       : '';
     return `<span class="avatar">${esc(letter)}${picture}</span>`;
   }
@@ -243,7 +250,7 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
       auxiliaryDialog('mini-error'),
       `<div class="mini-message"><img src="/assets/sale-failed.webp" width="100" height="90" alt="">
       <h2 id="mini-error-title">${esc(title)}</h2><p id="mini-error-detail">${esc(text)}</p>
-      <button class="btn primary" data-close autofocus>Понятно</button></div>`,
+      <button class="btn primary" data-close>Понятно</button></div>`,
     );
   }
 
@@ -380,9 +387,15 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
     go(link.dataset.tab);
   };
 
+  function linkActionButton() {
+    return linkAction
+      ? `<button type="button" class="btn primary" data-link-action>${icons.link}${esc(linkAction.label)}</button>`
+      : '';
+  }
+
   function entry() {
     const linkControl = linkAction
-      ? `<button type="button" class="trade-privacy-link" data-link-action>${esc(linkAction.label)} <span aria-hidden="true">↗</span></button>`
+      ? ''
       : `<a class="trade-privacy-link" target="_blank" rel="noopener noreferrer" href="https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url">Моя трейд-ссылка <span aria-hidden="true">↗</span></a>`;
     return `<form class="link-form">
       <div class="link-instructions"><label for="trade-links" id="account-limit">До ${terms.max_accounts} ссылок · Одна на строку</label>
@@ -396,16 +409,16 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
       <div class="trade-field">${icons.link}<textarea id="trade-links" rows="1" autocomplete="off"
         autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="account-limit links-tip"
         placeholder="Трейд-ссылка Steam" aria-label="Трейд-ссылка Steam"></textarea></div>
-      <p class="notice" data-entry-notice role="status" hidden></p></form>`;
+      <p class="notice" data-entry-notice role="status" hidden></p>${linkActionButton()}</form>`;
   }
 
   function bindEntry(element) {
     const input = element.querySelector('textarea');
     const notice = element.querySelector('[data-entry-notice]');
-    bindTradeEntry(input, {
+    const entry = bindTradeEntry(input, {
       signal: page.signal,
       canSubmit: () => !submitting && input.isConnected && !stopped,
-      commitOnBlur: () => !input.closest('dialog'),
+      commitOnBlur: (event) => !input.closest('dialog') && !event.relatedTarget?.matches('[data-link-action]'),
       onSubmit: (links) => loadLinks(links),
       onClear() { notice.hidden = true; notice.textContent = ''; },
       onError(error, raw) {
@@ -416,7 +429,15 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
             ? '<br>В списке укажите каждую ссылку с новой строки.' : '');
       },
     });
-    if (linkAction) element.querySelector('[data-link-action]').onclick = () => loadLinks(linkAction.run());
+    if (linkAction) {
+      const button = element.querySelector('[data-link-action]');
+      // Нажатие на пример не должно сначала применить текст, оставшийся в поле.
+      button.onmousedown = (event) => event.preventDefault();
+      button.onclick = () => {
+        input.value = linkAction.run().join('\n');
+        void entry.submit();
+      };
+    }
     const help = element.querySelector('.help-trigger');
     const guide = element.querySelector('#paste-guide');
     const closeHelp = () => { guide.hidden = true; help.setAttribute('aria-expanded', 'false'); };
@@ -434,14 +455,14 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
     }, { signal: page.signal });
   }
 
-  function priceRows(items) {
-    return items
-      .map(
-        (item) => `<a class="mini-case" href="https://steamcommunity.com/market/listings/730/${encodeURIComponent(item.market_hash_name)}" target="_blank" rel="noopener noreferrer">${image(item)}
-      <span lang="en">${esc(item.market_hash_name)}</span>
-      <strong>${money(item.price)}</strong></a>`,
-      )
-      .join('');
+  function priceRows(items, featured = false) {
+    return items.map((item) => {
+      const name = item.market_hash_name;
+      const artwork = featured && Object.hasOwn(drawings, name) ? drawings[name] : null;
+      const content = `${image(item, artwork)}<span lang="en">${esc(name)}</span><strong>${money(item.price)}</strong>`;
+      if (offlineImages) return `<div class="mini-case">${content}</div>`;
+      return `<a class="mini-case" href="https://steamcommunity.com/market/listings/730/${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${content}</a>`;
+    }).join('');
   }
 
   // Прайс-лист приходит целиком. Поиск и порционная отрисовка не требуют повторного GET.
@@ -560,7 +581,7 @@ function mountMiniPromises(button, signal) {
       if (featured.length >= names.length) break;
       if (!featured.includes(item)) featured.push(item);
     }
-    list.innerHTML = priceRows(featured) || '<p class="meta">Сейчас нет цен для показа.</p>';
+    list.innerHTML = priceRows(featured, true) || '<p class="meta">Сейчас нет цен для показа.</p>';
     list.setAttribute('aria-busy', 'false');
     link.onclick = (event) => {
       event.preventDefault();
@@ -940,7 +961,8 @@ function mountMiniPromises(button, signal) {
         <section data-list="no"><h3 class="unavailable-heading" id="unavailable-items">${svg('M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3')}Недоступны для продажи</h3>
           <div class="asset-grid" tabindex="0" role="region" aria-labelledby="unavailable-items"></div></section>
         <button class="inventory-empty" data-no-accounts data-add-account data-add>${svg('M5 12h14M12 5v14')}
-          <strong>Добавьте аккаунт Steam</strong></button><p class="inventory-empty" role="status" data-empty hidden></p>`;
+          <strong>Добавьте аккаунт Steam</strong></button>${linkActionButton()}
+        <p class="inventory-empty" role="status" data-empty hidden></p>`;
       for (const section of box.querySelectorAll('[data-list]')) {
         const grid = section.querySelector('.asset-grid');
         grid.addEventListener('scroll', () => {
@@ -984,6 +1006,7 @@ function mountMiniPromises(button, signal) {
     }
     for (const [key, node] of itemNodes) if (!retained.has(key)) { node.remove(); itemNodes.delete(key); }
     box.querySelector('[data-no-accounts]').hidden = !!inventories.size;
+    if (linkAction) box.querySelector('[data-link-action]').hidden = !!inventories.size;
     const empty = box.querySelector('[data-empty]');
     empty.hidden = !inventories.size || rows.length > 0;
     const states = [...inventories].filter(([link]) => !filter.size || filter.has(link)).map(([, state]) => state);
@@ -1004,6 +1027,7 @@ function mountMiniPromises(button, signal) {
     box.onclick = (event) => {
       if (submitting) return;
       if (event.target.closest('[data-add]')) return add();
+      if (linkAction && event.target.closest('[data-link-action]')) return loadLinks(linkAction.run());
       const element = event.target.closest('[data-row]');
       const button = event.target.closest('button');
       if (!element || !button) return;

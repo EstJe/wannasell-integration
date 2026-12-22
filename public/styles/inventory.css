@@ -23,16 +23,30 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-#demo-screen button.mini-history-link,
-.link-form button.trade-privacy-link {
+#demo-screen button.mini-history-link {
   padding: 0;
   border: none;
   background: none;
   color: inherit;
 }
-.link-form .trade-privacy-link svg {
-  width: 14px;
-  height: 14px;
+#sale [data-link-action] {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 8px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+#sale [data-link-action] svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+#sale .link-form:has([data-link-action]) .link-instructions {
+  grid-column: 1 / -1;
+  min-height: 28px;
+}
+#sale .link-form:has([data-link-action]) .link-field-notes {
+  position: absolute;
 }
 .mini-case-art {
   position: relative;

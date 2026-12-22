@@ -92,7 +92,7 @@ function bindTradeEntry(input, {
     if (event.inputType === 'insertFromPaste' || event.inputType === 'insertReplacementText' ||
       !event.inputType || event.data?.startsWith('https://steamcommunity.com/')) schedule();
   });
-  bind(input, 'blur', () => { if (commitOnBlur()) void submit(false); });
+  bind(input, 'blur', (event) => { if (commitOnBlur(event)) void submit(false); });
   bind(input, 'keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || composing) return;
     event.preventDefault();
