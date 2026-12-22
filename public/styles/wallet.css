@@ -1,4 +1,31 @@
 /* Компоновка строки адреса и истории выводов в общем стиле мини-апа. */
+#demo-screen .wallet-skeleton {
+  display: inline-block;
+  min-width: 4.5ch;
+  border-radius: 6px;
+  color: transparent;
+  background: #84718c30;
+  animation: wallet-loading 1.4s ease-in-out infinite alternate;
+}
+#demo-screen .wallet-skeleton-field {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+}
+#demo-screen .wallet-loading .wide {
+  grid-column: 1 / -1;
+}
+#demo-screen [data-balance-error],
+#demo-screen [data-methods-error] {
+  margin: 12px 0 0;
+}
+@keyframes wallet-loading {
+  to { opacity: .5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #demo-screen .wallet-skeleton { animation: none; }
+}
 #demo-screen .demo-address-line {
   display: flex;
   flex-wrap: wrap;

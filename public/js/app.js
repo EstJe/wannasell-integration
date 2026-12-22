@@ -11,8 +11,16 @@ const miniWordmark = `<span class="inline-brand"><img class="brand-star" src="/a
 // Интерфейс работает и в отдельном окне, и внутри приложения.
 // Данные приходят через api(). Хост может добавить действия для своих
 // аккаунтов и кошельков, например выбор из адресной книги.
-function startMiniApp(document, homeTemplate, api, options = {}) {
+function startMiniApp(document, homeTemplate, request, options = {}) {
   const { linkAction, addressAction, tradeAction, now = Date.now, pageSize = 25, offlineImages } = options;
+  async function api(id, config) {
+    if (options.ready) await options.ready;
+    config?.signal?.throwIfAborted();
+    return request(id, config);
+  }
+  api.peek = request.peek;
+  api.remaining = request.remaining;
+  api.onInvalidate = request.onInvalidate;
   const window = document.defaultView;
   const root = document.querySelector('#demo-screen');
   const banner = document.querySelector('#open-deals');
@@ -39,7 +47,7 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
   const amount = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const fmt = (n) => amount.format(n / 1000);
   const money = (n) => `${fmt(n)} <small>USDT</small>`;
-  const rate = (n) => `−${n.toLocaleString('ru-RU')}%`;
+  const rate = (n) => n == null ? '—' : `−${n.toLocaleString('ru-RU')}%`;
   // Группируем продажи и выводы по одному московскому дню. Переиспользуем
   // форматтеры для всех строк истории, в том числе при загрузке новой страницы.
   const timeZone = 'Europe/Moscow';
@@ -101,6 +109,7 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
   }, { signal: lifetime.signal });
   document.addEventListener('pointerdown', () => delete document.documentElement.dataset.keyboard, { signal: lifetime.signal });
   let page = new window.AbortController();
+  let modalReads = new AbortController();
   let dialogId = 0,
     dismiss,
     poll,
@@ -117,7 +126,6 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
   const wallet = createWallet({
     api,
     now,
-    historyPage,
     bindHistory,
     time,
     stamp,
@@ -166,6 +174,8 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
 
   function closeModal() {
     clearTimeout(poll);
+    modalReads.abort();
+    modalReads = new AbortController();
     dialogId++;
     dialog.close();
     dialog.replaceChildren();
@@ -188,6 +198,8 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
     dialogId++;
     dismiss = onDismiss;
     if (dialog !== target) {
+      modalReads.abort();
+      modalReads = new AbortController();
       dialog.close();
       dialog.replaceChildren();
       dialog = target;
@@ -372,7 +384,10 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
     window.scrollTo(0, 0);
     try {
       if (next === 'home') await home(signal);
-      else if (next === 'sell') sell();
+      else if (next === 'sell') {
+        sell();
+        void refreshTerms(signal);
+      }
       else if (next === 'sell-history') await history(signal);
       else await wallet(next, root, signal);
     } catch (err) {
@@ -384,6 +399,10 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
     const link = event.target.closest('a');
     if (!link) return;
     event.preventDefault();
+    if (link.dataset.tab === route) {
+      window.scrollTo(0, 0);
+      return;
+    }
     go(link.dataset.tab);
   };
 
@@ -398,7 +417,7 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
       ? ''
       : `<a class="trade-privacy-link" target="_blank" rel="noopener noreferrer" href="https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url">Моя трейд-ссылка <span aria-hidden="true">↗</span></a>`;
     return `<form class="link-form">
-      <div class="link-instructions"><label for="trade-links" id="account-limit">До ${terms.max_accounts} ссылок · Одна на строку</label>
+      <div class="link-instructions"><label for="trade-links" id="account-limit">${linkInstructions()}</label>
         <span class="help-wrap"><button type="button" class="help-trigger" aria-label="Как добавить несколько аккаунтов" aria-expanded="false" aria-controls="paste-guide">?</button>
           <span class="help-popover" id="paste-guide" role="region" aria-label="Как добавить несколько аккаунтов" tabindex="0" hidden>
             <strong>Как добавить несколько аккаунтов</strong>
@@ -477,21 +496,30 @@ function startMiniApp(document, homeTemplate, api, options = {}) {
     const list = box.querySelector('[data-price-rows]');
     const more = box.querySelector('[data-more]');
     let matches, offset;
-    function append() {
-      const part = matches.slice(offset, offset + 40);
+    function append(count = 40) {
+      const part = matches.slice(offset, offset + count);
       list.insertAdjacentHTML('beforeend', priceRows(part) || '<p>Ничего не найдено</p>');
       offset += part.length;
       more.hidden = offset >= matches.length;
     }
-    input.oninput = () => {
+    function filterPrices(count) {
       const query = input.value.toLowerCase().trim();
       matches = items.filter((item) => item.market_hash_name.toLowerCase().includes(query));
       offset = 0;
       list.replaceChildren();
-      append();
+      append(count);
+    }
+    more.onclick = () => append();
+    input.oninput = () => filterPrices();
+    filterPrices();
+    const turn = dialogId;
+    return (updated) => {
+      if (turn !== dialogId) return;
+      const scroll = box.scrollTop;
+      items = updated;
+      filterPrices(Math.max(offset, 40));
+      box.scrollTop = scroll;
     };
-    more.onclick = append;
-    input.oninput();
   }
 
 
@@ -544,61 +572,127 @@ function mountMiniPromises(button, signal) {
   }, {once:true});
 }
 
-  async function home(signal) {
-    root.innerHTML = homeTemplate;
-    root.querySelector('#rate').textContent = rate(terms.steam_price_discount_percent);
-    const sale = root.querySelector('#sale');
-    sale.innerHTML = `<div class="link-ticket"><div class="link-intro">
-      <h2>Оценить инвентарь</h2></div>${entry()}</div>`;
-    bindEntry(sale);
-    mountMiniPromises(root.querySelector('.mini-promises'), signal);
-    const link = root.querySelector('[data-prices]');
-    link.removeAttribute('title');
-    link.onclick = (event) => event.preventDefault();
-    let timer;
-    async function refreshPrices() {
-      if (signal.aborted) return;
-      try {
-        if (document.hidden) return;
-    const [data, conditions] = await Promise.all([api('listPrices'), api('getSaleTerms')]);
-    if (signal.aborted) return;
-    terms = conditions;
-    root.querySelector('#rate').textContent = rate(terms.steam_price_discount_percent);
-    const list = root.querySelector('#containers');
-    // Как в мини-апе, на главной показываем пять популярных контейнеров.
-    // Список «Все цены» ниже получает весь ответ в исходном порядке.
+  function linkInstructions() {
+    return terms ? `До ${terms.max_accounts} ссылок · Одна на строку` : 'По одной ссылке на строку';
+  }
+
+  function displayTerms(current) {
+    terms = current;
+    const label = root.querySelector('#account-limit');
+    if (label) label.textContent = linkInstructions();
+    const value = root.querySelector(route === 'home' ? '#rate' : '#payout-rate');
+    if (value) {
+      value.textContent = rate(terms?.steam_price_discount_percent);
+      value.setAttribute('aria-busy', String(!terms));
+    }
+  }
+
+  async function refreshTerms(signal, background = true) {
+    try {
+      const current = await api('getSaleTerms', { signal, background });
+      if (!signal.aborted) displayTerms(current);
+      return current;
+    } catch (error) {
+      if (!signal.aborted && !terms) {
+        const value = root.querySelector(route === 'home' ? '#rate' : '#payout-rate');
+        value?.removeAttribute('aria-busy');
+        if (!background) showWarn(error);
+      }
+    }
+  }
+
+  // Полный прайс остаётся в исходном порядке для поиска и окна «Все цены».
+  function featuredPrices(items) {
     const names = Object.keys(drawings);
     const popular = new Map();
-    for (const item of data.items) {
+    for (const item of items) {
       const name = item.market_hash_name;
       if (Object.hasOwn(drawings, name) && !popular.has(name)) popular.set(name, item);
       if (popular.size === names.length) break;
     }
     const featured = names.map((name) => popular.get(name)).filter(Boolean);
-    // Если одного из популярных предметов сейчас нет в прайсе, заполняем
-    // свободную строку следующей доступной позицией из ответа сервера.
-    for (const item of data.items) {
+    for (const item of items) {
       if (featured.length >= names.length) break;
       if (!featured.includes(item)) featured.push(item);
     }
-    list.innerHTML = priceRows(featured, true) || '<p class="meta">Сейчас нет цен для показа.</p>';
-    list.setAttribute('aria-busy', 'false');
+    return featured;
+  }
+
+  function home(signal) {
+    root.innerHTML = homeTemplate;
+    const sale = root.querySelector('#sale');
+    sale.innerHTML = `<div class="link-ticket"><div class="link-intro">
+      <h2>Оценить инвентарь</h2></div>${entry()}</div>`;
+    bindEntry(sale);
+    displayTerms(api.peek?.('getSaleTerms') ?? terms);
+    mountMiniPromises(root.querySelector('.mini-promises'), signal);
+    const link = root.querySelector('[data-prices]');
+    const list = root.querySelector('#containers');
+    let timer, prices, updatePrices, loading = false;
+    link.removeAttribute('title');
     link.onclick = (event) => {
       event.preventDefault();
-      allPrices(data.items);
+      if (prices) updatePrices = allPrices(prices.items);
+      else if (!loading) void refresh();
     };
+    function draw(data) {
+      if (prices === data) return;
+      prices = data;
+      updatePrices?.(data.items);
+      list.innerHTML = priceRows(featuredPrices(data.items), true) || '<p class="meta">Сейчас нет цен для показа.</p>';
+      list.setAttribute('aria-busy', 'false');
+      link.textContent = 'Все цены';
+      link.setAttribute('aria-label', 'Все цены');
+      link.removeAttribute('aria-disabled');
+      link.removeAttribute('aria-busy');
+    }
+
+    async function refresh() {
+      if (signal.aborted || loading) return;
+      clearTimeout(timer);
+      loading = true;
+      if (!prices) {
+        link.textContent = 'Загрузка…';
+        link.setAttribute('aria-label', 'Загружаем все цены');
+        link.setAttribute('aria-disabled', 'true');
+        link.setAttribute('aria-busy', 'true');
+        list.setAttribute('aria-busy', 'true');
+        list.innerHTML = '<div class="price-placeholder" role="status" aria-label="Загружаем цены">' +
+          '<span aria-hidden="true"></span>'.repeat(5) + '</div>';
+      }
+      try {
+        if (document.hidden) return;
+        void refreshTerms(signal);
+        const data = await api('listPrices', { signal, background: true });
+        if (!signal.aborted) draw(data);
       } catch {
-        if (!signal.aborted) {
-          const list = root.querySelector('#containers');
-          if (list.getAttribute('aria-busy') === 'true') list.innerHTML = '<p class="loading-card">Не удалось загрузить витрину.</p>';
-          list.removeAttribute('aria-busy');
-        }
+        if (signal.aborted || prices) return;
+        list.innerHTML = '<p class="quiet" role="status">Не удалось загрузить цены.</p>';
+        list.removeAttribute('aria-busy');
+        link.removeAttribute('aria-disabled');
+        link.removeAttribute('aria-busy');
+        link.setAttribute('aria-label', 'Повторить загрузку цен');
+        link.textContent = 'Повторить';
       } finally {
-        if (!signal.aborted) timer = setTimeout(refreshPrices, 60000);
+        loading = false;
+        if (!signal.aborted) timer = setTimeout(refresh, api.remaining?.('listPrices') || 60000);
       }
     }
+    const saved = api.peek?.('listPrices');
+    if (saved) draw(saved);
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-    await refreshPrices();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); }, { signal });
+    void refresh();
+  }
+
+  async function loadLinks(links) {
+    const { signal } = page;
+    const turn = dialogId;
+    if (!terms) {
+      const conditions = await refreshTerms(signal, false);
+      if (!conditions || signal.aborted || turn !== dialogId) return false;
+    }
+    return applyLinks(links);
   }
 
   function add() {
@@ -617,9 +711,25 @@ function mountMiniPromises(button, signal) {
     box.focus({ preventScroll: true });
   }
 
+  // Поиск и прокрутка используют прежнюю группировку до изменения
+  // инвентарей или набора участвующих аккаунтов.
+  let allocationParts = [], groupedInventory, allGroups = [], groupedQuery, queriedGroups = [];
+  let searchTimer, pendingSearch;
+  const inventoryLists = new Map();
+  const virtualThreshold = 160, virtualOverscan = 6;
+  // Во встроенном примере анимацию планирует родительская страница.
+  const frame = (callback) => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(callback) : setTimeout(callback, 16);
+  const cancelFrame = (id) => typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id);
+  const setText = (node, value) => {
+    if (String(node.textContent ?? '') !== String(value)) node.textContent = value;
+  };
+  const setAttribute = (node, name, value) => {
+    if (node.getAttribute(name) !== String(value)) node.setAttribute(name, String(value));
+  };
+
   // Отправляем новые ссылки одним запросом. Сервер загружает аккаунты
   // параллельно, а их порядок в интерфейсе задан порядком добавления в Map.
-  function loadLinks(links) {
+  function applyLinks(links) {
     // В потоке нет самих ссылок. Сопоставляем ответы по Steam ID, поэтому
     // при нескольких токенах одного владельца используем последнюю ссылку.
     const pending = new Map(links.map((link) => [steamIdFromLink(link) || link, link]));
@@ -755,7 +865,7 @@ function mountMiniPromises(button, signal) {
           <div class="ticket-info"><h2 id="payout-heading">К выплате</h2>
             <div class="ticket-sum"><strong data-total>0,000</strong> <span>USDT</span></div>
             <div class="ticket-count"><span>Выбрано предметов</span><b data-count>0</b></div>
-            <div class="ticket-count"><span>Процент скупки</span><b id="payout-rate">${rate(terms.steam_price_discount_percent)}</b></div>
+            <div class="ticket-count"><span>Процент скупки</span><b id="payout-rate">${rate(terms?.steam_price_discount_percent)}</b></div>
           </div>
           <div class="ticket-perforation" aria-hidden="true"></div>
           <div class="ticket-action"><button type="button" class="sell-action" data-sell>Продать<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button><p class="meta" role="status" data-sale-feedback hidden></p>
@@ -783,13 +893,23 @@ function mountMiniPromises(button, signal) {
     root.querySelector('[data-add]').onclick = add;
     root.querySelector('[data-sell]').onclick = confirmSale;
     root.querySelector('[data-all-owners]').onclick = () => filterOwner('');
-    root.querySelector('[data-search]').oninput = (event) => {
-      search = event.target.value;
-      resetItemLists();
-      updateItems();
+    const searchInput = root.querySelector('[data-search]'), searchSignal = page.signal;
+    searchInput.oninput = (event) => {
+      pendingSearch = event.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        if (!searchSignal.aborted) flushInventorySearch();
+      }, 200);
     };
+    searchSignal.addEventListener('abort', () => {
+      clearTimeout(searchTimer);
+      search = pendingSearch ?? searchInput.value;
+      pendingSearch = undefined;
+    }, { once: true });
     root.querySelector('[data-choose]').onclick = (event) => {
-      selection.selectAll(rows.flatMap((row) => row.items), event.currentTarget.checked, {
+      const checked = event.currentTarget.checked;
+      flushInventorySearch();
+      selection.selectAll(rows.flatMap((row) => row.items), checked, {
         owners: [...filter].map(steamIdFromLink), searching: !!search.trim(),
       });
       updateAmounts();
@@ -800,6 +920,7 @@ function mountMiniPromises(button, signal) {
 
   // Выбранные аккаунты задают состав оценки и продажи, как в мини-аппе.
   function filterOwner(link) {
+    flushInventorySearch();
     if (!link) filter.clear();
     else if (!filter.delete(link)) filter.add(link);
     resetItemLists();
@@ -818,7 +939,11 @@ function mountMiniPromises(button, signal) {
     for (const [trade_link, { inventory }] of inventories) {
       if (inventory && (!filter.size || filter.has(trade_link))) entries.push({ trade_link, inventory });
     }
-    allocated = allocateInventory(entries);
+    if (entries.length !== allocationParts.length || entries.some((entry, index) =>
+      entry.trade_link !== allocationParts[index].trade_link || entry.inventory !== allocationParts[index].inventory)) {
+      allocated = allocateInventory(entries);
+      allocationParts = entries;
+    }
 
     // Обновляем только изменившиеся карточки. Остальные фото остаются в DOM.
     const box = root.querySelector('.demo-accounts');
@@ -874,24 +999,31 @@ function mountMiniPromises(button, signal) {
   // В одной карточке объединяем только копии с одинаковой ценой и доступностью.
   // Контейнеры идут первыми. Внутри категории сортируем по сумме группы.
   function groupItems() {
-    const groups = new Map();
-    itemSearch.setQuery(search);
-    for (const asset of allocated) {
-      if (!itemSearch.matches(asset.market_hash_name)) continue;
-      const key = JSON.stringify([asset.market_hash_name, asset.price, asset.available]);
-      if (!groups.has(key)) groups.set(key, { ...asset, key, count: 0, items: [], owners: new Set() });
-      const group = groups.get(key);
-      group.count++;
-      group.owners.add(asset.account.display_name || asset.account.steam_id);
-      if (asset.available) group.items.push(asset);
+    if (groupedInventory !== allocated) {
+      const groups = new Map();
+      for (const asset of allocated) {
+        const key = JSON.stringify([asset.market_hash_name, asset.price, asset.available]);
+        if (!groups.has(key)) groups.set(key, { ...asset, key, count: 0, items: [], owners: new Set() });
+        const group = groups.get(key);
+        group.count++;
+        group.owners.add(asset.account.display_name || asset.account.steam_id);
+        if (asset.available) group.items.push(asset);
+      }
+      allGroups = [...groups.values()].sort(
+        (a, b) => Number(b.available) - Number(a.available) ||
+          Number(b.category === 'container') - Number(a.category === 'container') ||
+          b.price * b.count - a.price * a.count || a.market_hash_name.localeCompare(b.market_hash_name, 'en'),
+      );
+      groupedInventory = allocated;
+      groupedQuery = undefined;
     }
-    return [...groups.values()].sort(
-      (a, b) =>
-        Number(b.available) - Number(a.available) ||
-        Number(b.category === 'container') - Number(a.category === 'container') ||
-        b.price * b.count - a.price * a.count ||
-        a.market_hash_name.localeCompare(b.market_hash_name, 'en'),
-    );
+    const query = search.trim();
+    if (groupedQuery !== query) {
+      itemSearch.setQuery(query);
+      queriedGroups = query ? allGroups.filter((group) => itemSearch.matches(group.market_hash_name)) : allGroups;
+      groupedQuery = query;
+    }
+    return queriedGroups;
   }
 
   const quantity = (row) => row.items.reduce((count, item) => count + Number(selection.picked(item)), 0);
@@ -947,6 +1079,190 @@ function mountMiniPromises(button, signal) {
   function resetItemLists() {
     listLimits.yes = listLimits.no = 48;
     for (const grid of root.querySelectorAll('.asset-grid')) grid.scrollTop = 0;
+    for (const state of inventoryLists.values()) {
+      state.grid.scrollTop = 0;
+      state.resetAnchor = true;
+    }
+  }
+
+  function flushInventorySearch() {
+    clearTimeout(searchTimer);
+    const input = root.querySelector('[data-search]');
+    const query = pendingSearch ?? input?.value;
+    pendingSearch = undefined;
+    if (query === undefined || query === search) return;
+    search = query;
+    resetItemLists();
+    updateItems();
+  }
+
+  function rebuildOffsets(state) {
+    const offsets = [0];
+    for (const { row } of state.groups) offsets.push(offsets.at(-1) + (state.heights.get(row.key) || state.estimate));
+    state.offsets = offsets;
+  }
+
+  function rowAtOffset(state, offset) {
+    let low = 0, high = state.groups.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (state.offsets[middle + 1] <= offset) low = middle + 1;
+      else high = middle;
+    }
+    return Math.min(low, Math.max(0, state.groups.length - 1));
+  }
+
+  function scheduleInventoryWindow(state) {
+    if (state.frame !== undefined) return;
+    state.frame = frame(() => {
+      state.frame = undefined;
+      if (!state.signal.aborted && state.grid.isConnected) renderInventoryWindow(state);
+    });
+  }
+
+  function inventoryList(section) {
+    const kind = section.dataset.list, grid = section.querySelector('.asset-grid');
+    let state = inventoryLists.get(kind);
+    if (state?.grid === grid) return state;
+    state?.dispose();
+    state = { kind, grid, section, signal: page.signal, groups: [], positions: new Map(),
+      heights: new Map(), offsets: [0], pads: [], estimate: kind === 'yes' ? 90 : 64 };
+    state.dispose = () => {
+      if (state.frame !== undefined) cancelFrame(state.frame);
+      state.observer?.disconnect();
+      if (inventoryLists.get(kind) === state) inventoryLists.delete(kind);
+    };
+    inventoryLists.set(kind, state);
+    grid.addEventListener('scroll', () => {
+      if (state.virtual) return scheduleInventoryWindow(state);
+      if (grid.scrollTop + grid.clientHeight < grid.scrollHeight - grid.clientHeight / 2 ||
+        listLimits[kind] >= state.groups.length) return;
+      listLimits[kind] += 48;
+      scheduleInventoryWindow(state);
+    }, { passive: true, signal: state.signal });
+    // При переходе клавишей Tab заранее показываем следующую строку.
+    grid.addEventListener('keydown', (event) => {
+      if (!state.virtual || event.key !== 'Tab') return;
+      const row = event.target.closest('[data-row]');
+      if (!row) return;
+      const controls = [...row.querySelectorAll('input, button')].filter((control) => !control.disabled);
+      if (event.target !== controls[event.shiftKey ? 0 : controls.length - 1]) return;
+      const next = state.positions.get(row.inventoryKey) + (event.shiftKey ? -1 : 1);
+      const target = state.groups[next];
+      if (!target || itemNodes.has(target.row.key)) return;
+      event.preventDefault();
+      grid.scrollTop = state.offsets[next];
+      renderInventoryWindow(state);
+      const nextControls = [...itemNodes.get(target.row.key).querySelectorAll('input, button')].filter((control) => !control.disabled);
+      nextControls[event.shiftKey ? nextControls.length - 1 : 0]?.focus({ preventScroll: true });
+    }, { signal: state.signal });
+    if (window.ResizeObserver) {
+      state.observer = new window.ResizeObserver(([entry]) => {
+        if (state.width === entry.contentRect.width && state.height === entry.contentRect.height) return;
+        state.width = entry.contentRect.width;
+        state.height = entry.contentRect.height;
+        // До новой разметки используем последние измеренные высоты.
+        scheduleInventoryWindow(state);
+      });
+      state.observer.observe(grid);
+    }
+    state.signal.addEventListener('abort', state.dispose, { once: true });
+    return state;
+  }
+
+  function updateRowAmount(element, row) {
+    if (!row.available) return;
+    const count = quantity(row), pick = element.querySelector('[data-pick]');
+    pick.checked = count > 0;
+    pick.disabled = submitting;
+    const input = element.querySelector('[data-qty]');
+    if ((document.activeElement !== input || input.value || count) && input.value !== String(count)) input.value = count;
+    input.disabled = submitting;
+    setAttribute(input, 'aria-valuenow', count);
+    setText(element.querySelector('[data-subtotal]'), fmt(count * row.price));
+    element.querySelector('[data-sub]').disabled = submitting || !count;
+    element.querySelector('[data-plus]').disabled = submitting || count === row.items.length;
+  }
+
+  // У больших списков в DOM остаются видимые строки и небольшой запас.
+  // Учитываем реальную высоту длинных названий и списка владельцев.
+  function renderInventoryWindow(state, measure = true) {
+    const { grid, groups, offsets } = state, total = groups.length;
+    const focused = grid.contains(document.activeElement) ? document.activeElement : null;
+    const caret = focused?.matches('[data-qty]') ? [focused.selectionStart, focused.selectionEnd] : null;
+    const anchor = rowAtOffset(state, grid.scrollTop), within = grid.scrollTop - (offsets[anchor] || 0);
+    const from = state.virtual ? Math.max(0, anchor - virtualOverscan) : 0;
+    const to = state.virtual ? Math.min(total, rowAtOffset(state, grid.scrollTop + (grid.clientHeight || 600)) + virtualOverscan + 1)
+      : Math.min(total, listLimits[state.kind]);
+    const indices = Array.from({ length: Math.max(0, to - from) }, (_, index) => from + index);
+    const pinned = focused?.closest('[data-row]')?.inventoryKey;
+    const pinnedIndex = state.positions.get(pinned);
+    if (pinnedIndex !== undefined && (pinnedIndex < from || pinnedIndex >= to)) {
+      indices.push(pinnedIndex); indices.sort((a, b) => a - b);
+    }
+    const desired = [], mounted = [];
+    let previous = 0, padCount = 0;
+    function gap(end) {
+      if (!state.virtual || end <= previous) return;
+      let pad = state.pads[padCount++];
+      if (!pad) {
+        pad = document.createElement('div'); pad.className = 'inventory-spacer';
+        pad.setAttribute('aria-hidden', 'true'); state.pads.push(pad);
+      }
+      pad.style.height = Math.max(0, offsets[end] - offsets[previous]) + 'px';
+      desired.push(pad);
+    }
+    for (const position of indices) {
+      gap(position);
+      const { row, index } = groups[position];
+      let node = itemNodes.get(row.key);
+      if (!node) {
+        const holder = document.createElement('div'); holder.innerHTML = itemRow(row, index);
+        node = holder.firstElementChild; node.inventoryKey = row.key;
+        itemNodes.set(row.key, node);
+      }
+      if (node.dataset.row !== String(index)) node.dataset.row = index;
+      if (node.inventoryRow !== row) {
+        setText(node.querySelector('.asset-stock'), '×' + row.count);
+        const owners = node.querySelector('.asset-owners');
+        setText(owners, [...row.owners].join(', '));
+        owners.title = 'Аккаунты Steam · ' + owners.textContent;
+        if (row.available) setAttribute(node.querySelector('[data-qty]'), 'aria-valuemax', row.items.length);
+        node.inventoryRow = row;
+      }
+      updateRowAmount(node, row);
+      desired.push(node); mounted.push({ node, row }); previous = position + 1;
+    }
+    gap(total);
+    const keep = new Set(desired);
+    let cursor = grid.firstElementChild;
+    for (const node of desired) {
+      if (node !== cursor) grid.insertBefore(node, cursor);
+      cursor = node.nextElementSibling;
+    }
+    for (const node of [...grid.children]) if (!keep.has(node)) {
+      node.remove();
+      if (node.inventoryKey) itemNodes.delete(node.inventoryKey);
+    }
+    if (state.virtual && measure) {
+      let changed = false;
+      for (const { node, row } of mounted) {
+        const height = node.getBoundingClientRect().height;
+        if (height > 0 && Math.abs(height - (state.heights.get(row.key) || state.estimate)) > 0.5) {
+          state.heights.set(row.key, height); changed = true;
+        }
+      }
+      if (changed) {
+        rebuildOffsets(state);
+        grid.scrollTop = Math.max(0, state.offsets[anchor] + within);
+        renderInventoryWindow(state, false);
+        scheduleInventoryWindow(state);
+      }
+    }
+    if (focused?.isConnected && document.activeElement !== focused) {
+      focused.focus({ preventScroll: true });
+      if (caret) focused.setSelectionRange(...caret);
+    }
   }
 
   function updateItems() {
@@ -963,48 +1279,25 @@ function mountMiniPromises(button, signal) {
         <button class="inventory-empty" data-no-accounts data-add-account data-add>${svg('M5 12h14M12 5v14')}
           <strong>Добавьте аккаунт Steam</strong></button>${linkActionButton()}
         <p class="inventory-empty" role="status" data-empty hidden></p>`;
-      for (const section of box.querySelectorAll('[data-list]')) {
-        const grid = section.querySelector('.asset-grid');
-        grid.addEventListener('scroll', () => {
-          const kind = section.dataset.list;
-          if (grid.scrollTop + grid.clientHeight < grid.scrollHeight - grid.clientHeight / 2) return;
-          if (listLimits[kind] >= rows.filter((row) => row.available === (kind === 'yes')).length) return;
-          listLimits[kind] += 48;
-          updateItems();
-        }, { passive: true, signal: page.signal });
-      }
     }
-    const focused = box.contains(document.activeElement) ? document.activeElement : null;
-    const editing = focused?.matches('[data-qty]');
-    const caret = editing ? [focused.selectionStart, focused.selectionEnd] : null;
-    const retained = new Set();
     for (const section of box.querySelectorAll('[data-list]')) {
-      const kind = section.dataset.list;
-      const groups = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.available === (kind === 'yes'));
-      section.hidden = !groups.length;
-      const grid = section.querySelector('.asset-grid');
-      grid.classList.toggle('scrollable', groups.length > (kind === 'yes' ? 10 : 4));
-      let cursor = grid.firstElementChild;
-      for (const { row, index } of groups.slice(0, listLimits[kind])) {
-        let node = itemNodes.get(row.key);
-        if (!node) {
-          const holder = document.createElement('div');
-          holder.innerHTML = itemRow(row, index);
-          node = holder.firstElementChild;
-          itemNodes.set(row.key, node);
-        }
-        retained.add(row.key);
-        node.dataset.row = index;
-        node.querySelector('.asset-stock').textContent = '×' + row.count;
-        const owners = node.querySelector('.asset-owners');
-        owners.textContent = [...row.owners].join(', ');
-        owners.title = 'Аккаунты Steam · ' + owners.textContent;
-        if (row.available) node.querySelector('[data-qty]').setAttribute('aria-valuemax', row.items.length);
-        if (node !== cursor) grid.insertBefore(node, cursor);
-        cursor = node.nextElementSibling;
+      const state = inventoryList(section), { grid, kind } = state;
+      if (state.source !== rows) {
+        const anchor = rowAtOffset(state, grid.scrollTop), oldKey = state.groups[anchor]?.row.key;
+        const within = grid.scrollTop - (state.offsets[anchor] || 0);
+        state.source = rows;
+        state.groups = rows.map((row, index) => ({ row, index })).filter(({ row }) => row.available === (kind === 'yes'));
+        state.positions = new Map(state.groups.map(({ row }, index) => [row.key, index]));
+        state.virtual = state.groups.length > virtualThreshold;
+        rebuildOffsets(state);
+        grid.scrollTop = state.resetAnchor ? 0 : Math.max(0, (state.offsets[state.positions.get(oldKey)] || 0) + within);
+        state.resetAnchor = false;
       }
+      section.hidden = !state.groups.length;
+      grid.classList.toggle('scrollable', state.groups.length > (kind === 'yes' ? 10 : 4));
+      grid.classList.toggle('virtualized', state.virtual);
+      renderInventoryWindow(state);
     }
-    for (const [key, node] of itemNodes) if (!retained.has(key)) { node.remove(); itemNodes.delete(key); }
     box.querySelector('[data-no-accounts]').hidden = !!inventories.size;
     if (linkAction) box.querySelector('[data-link-action]').hidden = !!inventories.size;
     const empty = box.querySelector('[data-empty]');
@@ -1015,10 +1308,6 @@ function mountMiniPromises(button, signal) {
       : states.some((state) => state.loading) ? 'Загружаем инвентарь…'
         : search.trim() ? 'По этому названию ничего не найдено.' : 'Предметов нет.';
     updateAmounts();
-    if (focused?.isConnected && document.activeElement !== focused) {
-      focused.focus({ preventScroll: true });
-      if (caret) focused.setSelectionRange(...caret);
-    }
   }
 
   // Контейнер остаётся на экране при поиске и догрузке инвентарей.
@@ -1060,8 +1349,8 @@ function mountMiniPromises(button, signal) {
     // Поиск скрывает строки, но не снимает выбор. Фильтр аккаунтов задаёт саму продажу.
     const selected = selection.chosen(allocated.filter((row) => row.available));
     const total = selected.reduce((sum, item) => sum + item.price, 0);
-    root.querySelector('[data-total]').textContent = fmt(total);
-    root.querySelector('[data-count]').textContent = selected.length;
+    setText(root.querySelector('[data-total]'), fmt(total));
+    setText(root.querySelector('[data-count]'), selected.length);
     const loading = [...inventories.values()].some((state) => state.loading);
     root.querySelector('[data-sell]').disabled = !selected.length || submitting || loading;
     for (const control of root.querySelectorAll('[data-add], [data-remove], [data-filter], [data-retry-inventory], [data-all-owners]')) {
@@ -1069,17 +1358,7 @@ function mountMiniPromises(button, signal) {
     }
     for (const element of root.querySelectorAll('[data-row]')) {
       const row = rows[element.dataset.row];
-      if (!row.available) continue;
-      const count = quantity(row);
-      element.querySelector('[data-pick]').checked = count > 0;
-      element.querySelector('[data-pick]').disabled = submitting;
-      const input = element.querySelector('[data-qty]');
-      if (document.activeElement !== input || input.value || count) input.value = count;
-      input.disabled = submitting;
-      input.setAttribute('aria-valuenow', count);
-      element.querySelector('[data-subtotal]').textContent = fmt(count * row.price);
-      element.querySelector('[data-sub]').disabled = submitting || !count;
-      element.querySelector('[data-plus]').disabled = submitting || count === row.items.length;
+      updateRowAmount(element, row);
     }
     const visible = rows.reduce((sum, row) => sum + row.items.length, 0);
     const chosen = rows.reduce((sum, row) => sum + quantity(row), 0);
@@ -1087,8 +1366,8 @@ function mountMiniPromises(button, signal) {
     choose.disabled = submitting || !visible;
     choose.checked = visible > 0 && chosen === visible;
     choose.indeterminate = chosen > 0 && chosen < visible;
-    root.querySelector('[data-all-label]').textContent = choose.checked ? 'Снять выбор' : 'Выбрать всё';
-    root.querySelector('[data-ratio]').textContent = `Выбрано ${selected.length} из ${allocated.filter((row) => row.available).length}`;
+    setText(root.querySelector('[data-all-label]'), choose.checked ? 'Снять выбор' : 'Выбрать всё');
+    setText(root.querySelector('[data-ratio]'), `Выбрано ${selected.length} из ${allocated.filter((row) => row.available).length}`);
   }
 
   function confirmSale() {
@@ -1099,18 +1378,17 @@ function mountMiniPromises(button, signal) {
     }
     const selected = selection.chosen(allocated.filter((row) => row.available));
     if (!selected.length) return;
-    const actual = selected.reduce((sum, item) => sum + item.price, 0);
-    if (actual < terms.min_deal) {
-      showSaleError({ warn: { code: 'min_deal_amount', details: { minimum: terms.min_deal, actual } } });
-      return;
-    }
     create(buildSaleRequest(selected));
   }
 
   function resetSale() {
     selection.reset();
+    itemSearch.clearCache();
     for (const link of inventories.keys()) removeAccount(link);
     allocated = [];
+    allocationParts = [];
+    clearTimeout(searchTimer);
+    pendingSearch = undefined;
     search = '';
     filter.clear();
     resetItemLists();
@@ -1152,6 +1430,22 @@ function mountMiniPromises(button, signal) {
     if (!active) showCreation(body);
     const turn = dialogId;
     try {
+      // Проверку можно прервать закрытием окна. Уже отправленная продажа
+      // выполняется независимо от экрана и сохраняет ключ идемпотентности.
+      const previous = terms;
+      const current = await api('getSaleTerms', { fresh: true, signal: modalReads.signal });
+      if (stopped || turn !== dialogId) return;
+      displayTerms(current);
+      if (body.accounts.length > current.max_accounts) return showAccountLimit(current.max_accounts, body.accounts.length);
+      const actual = body.accounts.flatMap((account) => account.items).reduce((sum, item) => sum + item.price, 0);
+      if (actual < current.min_deal) {
+        return showSaleError({ warn: { code: 'min_deal_amount', details: { minimum: current.min_deal, actual } } });
+      }
+      if (current.steam_price_discount_percent !== previous.steam_price_discount_percent) {
+        message('Условия продажи изменились', 'Обновляем оценку инвентаря. Проверьте сумму перед продажей.');
+        void loadBatch(body.accounts.map((account) => account.trade_link));
+        return;
+      }
       const deal = await submitSale(body);
       if (stopped) return;
       resetSale();
@@ -1388,9 +1682,14 @@ function mountMiniPromises(button, signal) {
   // Обновление статуса выполняем только для открытой, незавершённой продажи.
   async function openDeal(deal_id, record, receipt = false, preserve = false) {
     clearTimeout(poll);
+    if (!record && !preserve) {
+      showDialog(saleDialog, `<div class="dialog-inner">
+        <div class="dialog-top"><h2 id="deal-dialog-title">Продажа</h2>${closeButton}</div>
+        <p class="dialog-lead" role="status">Обновляем статус трейдов…</p></div>`);
+    }
     const turn = ++dialogId;
     try {
-      const deal = record || (await api('getDeal', { params: { deal_id } }));
+      const deal = record || (await api('getDeal', { params: { deal_id }, signal: modalReads.signal }));
       if (stopped || turn !== dialogId) return;
       displayedDeal = deal;
       const live = deal.status === 'active';
@@ -1451,7 +1750,7 @@ function mountMiniPromises(button, signal) {
       if (turn !== dialogId || stopped) return;
       if (document.hidden) return watchDeal(deal, receipt);
       try {
-        const updated = await api('getDeal', { params: { deal_id: deal.deal_id }, background: true });
+        const updated = await api('getDeal', { params: { deal_id: deal.deal_id }, background: true, signal: modalReads.signal });
         if (turn !== dialogId) return;
         // Не перерисовываем неизменившиеся карточки и раскрытые списки.
         const notice = dialog.querySelector('[data-deal-error]');
@@ -1628,7 +1927,7 @@ function mountMiniPromises(button, signal) {
         if (turn !== dialogId || stopped) return;
         if (document.hidden) return refresh();
         try {
-          const current = await api('getDeal', { params: { deal_id: deal.deal_id }, background: true });
+          const current = await api('getDeal', { params: { deal_id: deal.deal_id }, background: true, signal: modalReads.signal });
           if (turn !== dialogId || stopped) return;
           if (JSON.stringify(deal) !== JSON.stringify(current)) return showDetails(current, true);
         } catch { /* Сохраняем детали и повторяем обновление после временной ошибки. */ }
@@ -1638,20 +1937,25 @@ function mountMiniPromises(button, signal) {
     refresh();
   }
 
-  function historyPage(operation, cursor) {
-    return api(operation, { query: { limit: pageSize, ...(cursor ? { cursor } : {}) } });
-  }
-
   // Догрузка и фоновое обновление используют одну карту записей: повтор
   // первой страницы не дублирует строки и не сбрасывает уже открытые страницы.
-  function bindHistory({ section, signal, operation, first, createdAt, display, empty }) {
+  function bindHistory({ section, signal, operation, createdAt, display, empty }) {
     const list = section.querySelector('.mini-record-list');
     const more = section.querySelector('[data-more], [data-load-more]');
     const records = new Map();
-    let cursor = first.next_cursor, timer, loading = false, expanded = false;
+    const query = { limit: pageSize };
+    let first = api.peek?.(operation, { query });
+    let cursor = first?.next_cursor, timer, loading = false, expanded = false;
     const idOf = (item) => item.deal_id || item.withdrawal_id;
     function draw(data) {
-      list.querySelector('.mini-history-empty')?.remove();
+      list.removeAttribute('aria-busy');
+      if (!records.size) list.replaceChildren();
+      if (!expanded) {
+        const ids = new Set(data.items.map(idOf));
+        for (const [id, record] of records) {
+          if (!ids.has(id)) { record.node.remove(); records.delete(id); }
+        }
+      }
       for (const item of data.items) {
         const id = idOf(item);
         let saved = records.get(id);
@@ -1681,7 +1985,7 @@ function mountMiniPromises(button, signal) {
       if (loading || !cursor || signal.aborted) return;
       loading = more.disabled = true;
       try {
-        const next = await historyPage(operation, cursor);
+        const next = await api(operation, { query: { ...query, cursor }, signal });
         if (!signal.aborted) {
           expanded = true;
           cursor = next.next_cursor;
@@ -1699,21 +2003,35 @@ function mountMiniPromises(button, signal) {
       if (!document.hidden && !loading) {
         loading = true;
         try {
-          const next = await historyPage(operation);
-          if (!signal.aborted) {
+          const next = await api(operation, { query, signal, background: !!first });
+          if (!signal.aborted && first !== next) {
+            first = next;
             if (!expanded) cursor = next.next_cursor;
             draw(next);
           }
-        } catch { /* Сохраняем историю и повторяем обновление. */ }
+        } catch {
+          if (!signal.aborted && !first) {
+            list.removeAttribute('aria-busy');
+            list.innerHTML = '<p class="mini-history-empty" role="status">Не удалось загрузить историю.</p>' +
+              '<button type="button" class="btn" data-retry>Повторить</button>';
+            list.querySelector('[data-retry]').onclick = refresh;
+          }
+        }
         finally { loading = false; }
       }
       clearTimeout(timer);
-      if (!signal.aborted) timer = setTimeout(refresh, 15000);
+      if (!signal.aborted) timer = setTimeout(refresh, api.remaining?.(operation, { query }) || 15000);
     }
     document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); }, { signal });
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-    draw(first);
-    timer = setTimeout(refresh, 15000);
+    api.onInvalidate?.(operation, signal, refresh);
+    if (first) draw(first);
+    else {
+      list.setAttribute('aria-busy', 'true');
+      list.innerHTML = '<div class="history-placeholder" role="status" aria-label="Загружаем историю">' +
+        '<span aria-hidden="true"></span>'.repeat(3) + '</div>';
+    }
+    void refresh();
   }
 
   async function history(signal) {
@@ -1722,13 +2040,10 @@ function mountMiniPromises(button, signal) {
         <h1>История продаж</h1></header>
       <div class="mini-record-list"></div><button class="btn" data-more hidden>Показать ещё</button></section>`;
     root.querySelector('[data-mini-back]').onclick = () => go(back);
-    const first = await historyPage('listDeals');
-    if (signal.aborted) return;
     bindHistory({
       section: root,
       signal,
       operation: 'listDeals',
-      first,
       createdAt: (deal) => deal.timestamps.created_at,
       empty: 'Здесь появятся ваши продажи.',
       display(record, deal) {
@@ -1744,45 +2059,20 @@ function mountMiniPromises(button, signal) {
     });
   }
 
-  async function start() {
-    const { signal } = page;
-    try {
-      nav.hidden = true;
-      const [sales, conditions] = await Promise.all([
-        api('listDeals', { query: { status: 'active' } }),
-        api('getSaleTerms'),
-      ]);
-      if (signal.aborted) return;
-      terms = conditions;
-      nav.hidden = false;
-      renderBanner(sales.items[0]);
-      await go('home');
-    } catch (err) {
-      if (signal.aborted) return;
-      root.innerHTML =
-        '<div class="surface"><p>Не удалось загрузить данные.</p>' +
-        '<button class="btn primary" data-retry>Повторить</button></div>';
-      root.querySelector('[data-retry]').onclick = (event) => {
-        event.currentTarget.disabled = true;
-        start();
-      };
-      showWarn(err);
-    }
-  }
-
   let activeTimer;
   async function refreshActive() {
     if (stopped) return;
     try {
-      if (terms && !document.hidden && !dialog.open && !submitting) {
-        const sales = await api('listDeals', { query: { status: 'active' }, background: true });
+      if (!document.hidden && !dialog.open && !submitting) {
+        const sales = await api('listDeals', { query: { status: 'active' }, signal: lifetime.signal, background: true });
         if (!stopped && !dialog.open && !submitting) renderBanner(sales.items[0]);
       }
     } catch { /* Баннер остаётся на месте до следующей успешной проверки. */ }
     if (!stopped) activeTimer = setTimeout(refreshActive, 15000);
   }
-  activeTimer = setTimeout(refreshActive, 15000);
-  start();
+  nav.hidden = false;
+  void go('home');
+  void refreshActive();
   const clock = setInterval(tick, 1000);
   return {
     stop() {

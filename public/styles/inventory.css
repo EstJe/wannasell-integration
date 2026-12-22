@@ -23,6 +23,46 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
+.mini-market [data-prices][aria-disabled="true"] {
+  cursor: progress;
+  color: var(--muted);
+  box-shadow: none;
+}
+.mini-hero #rate[aria-busy="true"] {
+  display: block;
+  width: 3.2em;
+  border-radius: 9px;
+  color: transparent;
+  background: rgb(46 32 52 / 10%);
+}
+.price-placeholder span,
+.history-placeholder span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  border-bottom: 1px solid rgb(46 32 52 / 10%);
+}
+.price-placeholder span::before, .price-placeholder span::after,
+.history-placeholder span::before, .history-placeholder span::after {
+  content: "";
+  width: 36px;
+  height: 29px;
+  border-radius: 9px;
+  background: rgb(46 32 52 / 8%);
+}
+:is(.price-placeholder, .history-placeholder) span::after {
+  flex: 1;
+  height: 11px;
+  background: linear-gradient(90deg, rgb(46 32 52 / 8%) 52%, transparent 52% 77%, rgb(46 32 52 / 8%) 77%);
+}
+.history-placeholder span {
+  min-height: 68px;
+}
+.history-placeholder span::before {
+  height: 36px;
+  border-radius: 50%;
+}
 #demo-screen button.mini-history-link {
   padding: 0;
   border: none;
@@ -205,4 +245,19 @@
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Высота невидимых строк учитывается при прокрутке инвентаря. */
+#sale .asset-grid.virtualized {
+  overflow-anchor: none;
+  align-content: start;
+}
+#sale .asset-grid > .inventory-spacer {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  pointer-events: none;
 }

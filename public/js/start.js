@@ -3,12 +3,15 @@
 async function startIntegration() {
   const nav = document.querySelector('.mini-nav');
   const root = document.querySelector('#demo-screen');
-  nav.hidden = true;
-  root.innerHTML = `<div class="surface" role="status">Подключаемся <span class="support-brand-phrase">к ${miniWordmark}…</span></div>`;
   const api = createApi();
+  const ready = api('registerUser');
+  // Каркас и навигация доступны сразу. Запросы данных дождутся регистрации.
+  const app = startMiniApp(document, document.querySelector('#home-template').innerHTML, api, { ready });
   try {
-    await api('registerUser');
+    await ready;
   } catch (issue) {
+    app.stop();
+    nav.hidden = true;
     const message =
       issue.error?.code === 'configuration_required'
         ? 'Укажите WANNASELL_API_KEY и WANNASELL_USER_ID в файле .env и перезапустите сервер.'
@@ -19,7 +22,6 @@ async function startIntegration() {
     root.querySelector('button').onclick = startIntegration;
     return;
   }
-  startMiniApp(document, document.querySelector('#home-template').innerHTML, api);
 }
 
 startIntegration();
