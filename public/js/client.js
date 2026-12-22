@@ -1,4 +1,4 @@
-// Готовые функции для интерфейса интеграции. Не требуют браузерного хранилища,
+// Готовые функции для интерфейса интеграции. Работают и без браузерного хранилища,
 // ключа API или библиотек. Запросы к wannasell отправляет сервер интеграции.
 
 // Передайте загруженные инвентари в порядке добавления аккаунтов.
@@ -111,23 +111,76 @@ function withdrawalRequest({ currency, network }, address, amount) {
   return { currency, network, address: address.trim(), amount };
 }
 
-// У продажи и вывода независимые ключи. Если связь оборвалась, повтор
-// с теми же данными продолжает прежнюю операцию даже после закрытия окна.
-// После успеха, предупреждения или окончательного отказа начинаем новую.
-function createIdempotentAction(api, operation, finalErrors = []) {
-  let pending;
+// В хранилище нет формы: только отпечаток, UUID, тип операции и время.
+// Ключи API не имеют TTL: сервер хранит связь с операцией, в том числе после
+// отмены вывода. Незавершённую попытку нельзя забывать только из-за её возраста.
+const idempotentActionMemory = new WeakMap();
+function createIdempotentAction(api, operation, finalErrors = [], options = {}) {
+  let storage = options.storage;
+  if (storage === undefined) {
+    try { storage = sessionStorage; } catch { storage = null; }
+  }
+  const owner = storage || options;
+  if (!idempotentActionMemory.has(owner)) idempotentActionMemory.set(owner, new Map());
+  const attempts = idempotentActionMemory.get(owner);
+  const anonymous = new Map();
+
   return async function submit(body) {
-    const signature = JSON.stringify(body);
-    if (pending?.signature !== signature) pending = { signature, key: crypto.randomUUID() };
-    const attempt = pending;
+    // Снимок и ID фиксируются до первого await: изменение формы или пользователя
+    // во время вычисления отпечатка не меняет уже подтверждённое действие.
+    const snapshot = JSON.parse(JSON.stringify(body));
+    const userId = typeof options.userId === 'function' ? options.userId() : options.userId;
+    const signature = JSON.stringify(snapshot, (_, value) =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature));
+    const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    const scoped = typeof userId === 'string' && userId.length > 0;
+    const storageKey = scoped ? 'wannasell-attempt:' + encodeURIComponent(userId) + ':' + operation + ':' + fingerprint : fingerprint;
+    const records = scoped ? attempts : anonymous;
+    let attempt = records.get(storageKey);
+    if (!records.has(storageKey) && scoped && storage) {
+      try {
+        const saved = JSON.parse(storage.getItem(storageKey));
+        if (saved?.fingerprint === fingerprint && saved.operation === operation &&
+            /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(saved.key) &&
+            Number.isFinite(saved.createdAt) && saved.createdAt >= 0) {
+          attempt = { fingerprint, key: saved.key, operation, createdAt: saved.createdAt };
+        }
+      } catch { /* Отказ доступа к storage не мешает повторам в текущей странице. */ }
+    }
+    if (!attempt) attempt = { fingerprint, key: crypto.randomUUID(), operation, createdAt: Date.now() };
+    records.set(storageKey, attempt);
+    if (scoped && storage) {
+      try { storage.setItem(storageKey, JSON.stringify(attempt)); } catch {}
+    }
+    function complete() {
+      // Поздний результат A не удаляет ни B, ни новую попытку с тем же телом.
+      if (records.get(storageKey)?.key !== attempt.key) return;
+      // null не даёт перечитать старый ключ, если storage отказал в удалении.
+      records.set(storageKey, null);
+      if (scoped && storage) {
+        try {
+          if (JSON.parse(storage.getItem(storageKey))?.key === attempt.key) storage.removeItem(storageKey);
+          records.delete(storageKey);
+        } catch {}
+      } else records.delete(storageKey);
+    }
     const headers = { 'Idempotency-Key': attempt.key };
     try {
-      const result = await api(operation, { headers, body });
-      // Поздний ответ не должен сбросить ключ уже изменённой заявки.
-      if (pending === attempt) pending = undefined;
+      const result = await api(operation, { headers, body: snapshot });
+      complete();
       return result;
     } catch (issue) {
-      if (pending === attempt && (issue.warn || finalErrors.includes(issue.error?.code))) pending = undefined;
+      if (issue?.warn || finalErrors.includes(issue?.error?.code)) complete();
+      else if (issue?.error?.code !== 'rate_limited') {
+        // История с похожими суммой/адресом не доказывает результат этой команды.
+        // Только явный повтор пользователя отправляет прежний ключ ещё раз.
+        if (!issue || (typeof issue !== 'object' && typeof issue !== 'function')) issue = new Error(String(issue));
+        else if (!Object.isExtensible(issue)) issue = Object.assign(new Error(issue.message || 'Operation result is unknown'), issue);
+        issue.uncertain = true;
+        issue.attempt = { ...attempt };
+      }
       throw issue;
     }
   };
@@ -135,28 +188,20 @@ function createIdempotentAction(api, operation, finalErrors = []) {
 
 // Ключ создаётся один раз на действие до первой отправки. Любой повтор
 // проходит через ту же очередь и отправляет тот же запрос с тем же ключом.
-// Не повторяем предупреждения, отказ доступа и конфликт разных данных.
-// Если попытки закончились, сохраните исходный запрос для ручной проверки.
+// Не повторяем неизвестный результат записи автоматически: потерянный ответ
+// или request_in_progress требуют проверки статуса и решения пользователя.
+// 429 явно сообщает, что лимит не позволил обработать запрос, поэтому для него
+// допускаются два повтора с теми же данными и ключом.
 async function sendWithRetry(
   send,
   request,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ) {
-  const key = request.headers['Idempotency-Key'];
   for (let attempt = 0; ; attempt++) {
-    let reply;
-    try {
-      reply = await send(request);
-    } catch (error) {
-      // В браузере fetch сообщает о потере соединения через TypeError.
-      if (!key || !(error instanceof TypeError) || attempt >= 2) throw error;
-      await wait(500 * (attempt + 1));
-      continue;
-    }
-    const busy = reply.status === 409 && reply.body.error?.code === 'request_in_progress';
+    const reply = await send(request);
     const limited = reply.status === 429;
-    if (attempt >= 2 || !(limited || (key && busy))) return reply;
-    await wait(limited ? 1000 : 500 * (attempt + 1));
+    if (attempt >= 2 || !limited) return reply;
+    await wait(1000);
   }
 }
 

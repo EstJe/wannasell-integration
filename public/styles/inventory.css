@@ -96,7 +96,10 @@
   width: 22px;
   height: 22px;
 }
-.mini-case-art:has(img) > svg {
+.mini-case-art > :is(img, svg) {
+  grid-area: 1 / 1;
+}
+.mini-case-art[data-image-ready] > svg {
   display: none;
 }
 .mini-case strong {

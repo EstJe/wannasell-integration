@@ -34,7 +34,8 @@
   gap: 0 6px;
 }
 #demo-screen [data-address-action],
-#demo-screen .demo-reload {
+#demo-screen .demo-reload,
+#payout-dialog .demo-reload {
   margin: 0 0 3px;
   padding: 0;
   border: 0;
@@ -45,6 +46,10 @@
   line-height: 17px;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+#payout-dialog [data-uncertain-history] {
+  display: block;
+  margin-top: 8px;
 }
 #demo-screen #withdrawal-history [data-withdrawals] {
   display: grid;

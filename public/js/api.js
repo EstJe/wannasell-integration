@@ -17,6 +17,7 @@ function requestQueue({ requests, seconds }) {
       const index = pending.findIndex((job) => !job.priority.background);
       const [job] = pending.splice(index < 0 ? 0 : index, 1);
       job.priority.queued = false;
+      job.priority.started = true;
       job.signal?.removeEventListener('abort', job.cancel);
       starts.push(now);
       job.resolve(Promise.resolve().then(job.send));
@@ -26,7 +27,10 @@ function requestQueue({ requests, seconds }) {
     signal?.throwIfAborted();
     const job = { send, resolve, signal, priority };
     job.cancel = () => {
-      pending.splice(pending.indexOf(job), 1);
+      const index = pending.indexOf(job);
+      if (index < 0) return;
+      pending.splice(index, 1);
+      priority.queued = false;
       reject(signal.reason);
       if (!pending.length) {
         clearTimeout(timer);
@@ -73,6 +77,8 @@ function withReadCache(dispatch) {
     blockUser: ['getProfile'], activateUser: ['getProfile'],
   };
   const cache = new Map(), pending = new Map();
+  const generations = new Map();
+  const shared = new Set(['getProfile', 'getSaleTerms', 'listPrices', 'getWithdrawalMethods', 'getWallet']);
   const changes = new EventTarget();
   function keyOf(id, { params = {}, query = {}, headers = {} } = {}) {
     return JSON.stringify([id, params, query, headers], (_, value) =>
@@ -82,25 +88,50 @@ function withReadCache(dispatch) {
   }
 
   function invalidate(ids) {
+    for (const id of ids) generations.set(id, (generations.get(id) || 0) + 1);
     for (const [key, entry] of cache) if (ids.includes(entry.id)) cache.delete(key);
     // Уже начатый GET не должен вернуть на экран состояние до записи.
     for (const [key, flight] of pending) {
-      if (ids.includes(flight.id) && !flight.priority.queued) pending.delete(key);
+      if (!ids.includes(flight.id)) continue;
+      if (flight.priority.queued) flight.generation = generations.get(flight.id);
+      else pending.delete(key);
     }
     for (const id of ids) changes.dispatchEvent(new Event(id));
   }
 
-  // Закрытие одной вкладки не прерывает общий запрос, пока его ждёт другой экран.
+  // Общие данные после отправки дочитываем в кэш даже между экранами.
+  // Ушедший подписчик получает AbortError и больше не обновляет свой интерфейс.
+  // Неначатое чтение и обязательная проверка перед подтверждением отменяются.
   function observe(flight, signal) {
     flight.readers++;
-    if (!signal) return flight.promise;
+    let active = true;
+    function release() {
+      if (!active) return;
+      active = false;
+      flight.readers--;
+    }
+    if (!signal) {
+      flight.promise.then(release, release);
+      return flight.promise;
+    }
     return new Promise((resolve, reject) => {
       function cancel() {
+        if (!active) return;
+        release();
         reject(signal.reason);
-        if (--flight.readers === 0) flight.controller.abort();
+        if (!flight.readers && (!flight.keepAlive || flight.priority.queued)) flight.controller.abort();
       }
-      signal.addEventListener('abort', cancel, { once: true });
-      flight.promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', cancel));
+      if (signal.aborted) cancel();
+      else signal.addEventListener('abort', cancel, { once: true });
+      flight.promise.then(value => {
+        if (active) resolve(value);
+        release();
+        signal.removeEventListener('abort', cancel);
+      }, issue => {
+        if (active) reject(issue);
+        release();
+        signal.removeEventListener('abort', cancel);
+      });
     });
   }
 
@@ -115,8 +146,11 @@ function withReadCache(dispatch) {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const key = keyOf(id, options);
     const existing = pending.get(key);
-    if (existing && !existing.controller.signal.aborted) {
+    // fresh должен прочитать состояние после клика. Старый запрос можно
+    // подхватить только пока очередь ещё не отправила его на сервер.
+    if (existing && !existing.controller.signal.aborted && (!fresh || existing.priority.queued)) {
       if (!background) existing.priority.background = false;
+      if (fresh) existing.keepAlive = false;
       return observe(existing, signal);
     }
     const saved = cache.get(key);
@@ -124,12 +158,22 @@ function withReadCache(dispatch) {
 
     const controller = new AbortController();
     const priority = { background };
-    const flight = { id, controller, priority, readers: 0 };
+    const flight = { id, controller, priority, readers: 0,
+      keepAlive: shared.has(id) && !fresh, generation: generations.get(id) || 0 };
+    if (existing) existing.replacement = flight;
     pending.set(key, flight);
     const request = { ...options, signal: controller.signal, priority };
-    flight.promise = dispatch(id, request).then((value) => {
+    function receive(value, failed = false) {
       controller.signal.throwIfAborted();
-      if (pending.get(key) !== flight) return api(id, { ...request, fresh: false });
+      if (flight.generation !== (generations.get(id) || 0)) {
+        // Если все ушли, просто отбрасываем ответ до записи. Новое чтение
+        // нужно только оставшимся подписчикам, а не для прогрева пустого экрана.
+        if (!flight.readers) return value;
+        return api(id, { ...options, signal: undefined, fresh: false });
+      }
+      // Старый ответ не попадает ни в кэш, ни в подписчика после нового чтения.
+      if (flight.replacement) return flight.replacement.promise;
+      if (failed) throw value;
       if (seconds[id]) {
         cache.delete(key);
         cache.set(key, { id, value, until: Date.now() + seconds[id] * 1000 });
@@ -137,7 +181,8 @@ function withReadCache(dispatch) {
         if (cache.size > 32) cache.delete(cache.keys().next().value);
       }
       return value;
-    }).finally(() => {
+    }
+    flight.promise = dispatch(id, request).then(receive, issue => receive(issue, true)).finally(() => {
       if (pending.get(key) === flight) pending.delete(key);
     });
     return observe(flight, signal);
