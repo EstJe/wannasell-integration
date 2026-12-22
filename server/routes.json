@@ -1,0 +1,225 @@
+{
+  "registerUser": {
+    "method": "POST",
+    "path": "/users",
+    "user": false,
+    "query": [
+
+    ],
+    "body": true,
+    "idempotent": false
+  },
+  "blockUser": {
+    "method": "POST",
+    "path": "/users/{user_id}/block",
+    "user": false,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "activateUser": {
+    "method": "POST",
+    "path": "/users/{user_id}/activate",
+    "user": false,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getProfile": {
+    "method": "GET",
+    "path": "/users/{user_id}/profile",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getSaleTerms": {
+    "method": "GET",
+    "path": "/users/{user_id}/sale-terms",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getInventory": {
+    "method": "GET",
+    "path": "/users/{user_id}/inventory",
+    "user": true,
+    "query": [
+      "trade_link"
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "createDeal": {
+    "method": "POST",
+    "path": "/users/{user_id}/deals",
+    "user": true,
+    "query": [
+
+    ],
+    "body": true,
+    "idempotent": true
+  },
+  "listDeals": {
+    "method": "GET",
+    "path": "/users/{user_id}/deals",
+    "user": true,
+    "query": [
+      "status",
+      "from",
+      "to",
+      "order",
+      "limit",
+      "cursor"
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getDeal": {
+    "method": "GET",
+    "path": "/users/{user_id}/deals/{deal_id}",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "finishDeal": {
+    "method": "POST",
+    "path": "/users/{user_id}/deals/{deal_id}/finish",
+    "user": true,
+    "query": [
+
+    ],
+    "body": true,
+    "idempotent": false
+  },
+  "getWallet": {
+    "method": "GET",
+    "path": "/users/{user_id}/wallet",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getWithdrawalMethods": {
+    "method": "GET",
+    "path": "/users/{user_id}/withdrawal-methods",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "createWithdrawal": {
+    "method": "POST",
+    "path": "/users/{user_id}/withdrawals",
+    "user": true,
+    "query": [
+
+    ],
+    "body": true,
+    "idempotent": true
+  },
+  "listWithdrawals": {
+    "method": "GET",
+    "path": "/users/{user_id}/withdrawals",
+    "user": true,
+    "query": [
+      "status",
+      "from",
+      "to",
+      "order",
+      "limit",
+      "cursor"
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getWithdrawal": {
+    "method": "GET",
+    "path": "/users/{user_id}/withdrawals/{withdrawal_id}",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "cancelWithdrawal": {
+    "method": "POST",
+    "path": "/users/{user_id}/withdrawals/{withdrawal_id}/cancel",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "listPrices": {
+    "method": "GET",
+    "path": "/users/{user_id}/prices",
+    "user": true,
+    "query": [
+
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getIntegrationStats": {
+    "method": "GET",
+    "path": "/admin/stats",
+    "user": false,
+    "query": [
+      "from",
+      "to"
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getIntegrationUserStats": {
+    "method": "GET",
+    "path": "/admin/users/{user_id}/stats",
+    "user": false,
+    "query": [
+      "from",
+      "to"
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "getIntegrationRewards": {
+    "method": "GET",
+    "path": "/admin/rewards",
+    "user": false,
+    "query": [
+      "from",
+      "to"
+    ],
+    "body": false,
+    "idempotent": false
+  },
+  "listIntegrationUsers": {
+    "method": "GET",
+    "path": "/admin/users",
+    "user": false,
+    "query": [
+      "has_sales"
+    ],
+    "body": false,
+    "idempotent": false
+  }
+}

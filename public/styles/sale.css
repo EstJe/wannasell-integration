@@ -1,0 +1,403 @@
+#sale {
+  --sale-rule:2px solid var(--ink);
+  --sale-muted:#625963;
+  position:relative; z-index:1; min-width:0; padding:0; border:0; border-radius:0;
+  background:transparent; box-shadow:none; margin:-24px 0 0;
+}
+#sale:empty {display:none}
+#sale.sale-active {margin-top:0}
+
+.link-ticket,.selection-accounts {
+  --notch-radius:10px;
+  --notch-cut:transparent calc(var(--notch-radius) - .5px),#000 calc(var(--notch-radius) + .5px);
+  --notch-rim:var(--ink) calc(var(--notch-radius) + 1.5px),transparent calc(var(--notch-radius) + 2.5px);
+  position:relative; isolation:isolate; min-width:0; border:2px solid transparent; border-radius:17px;
+}
+:is(.link-ticket,.selection-accounts)::before,:is(.link-ticket,.selection-accounts)::after {
+  content:""; position:absolute; inset:-2px; border-radius:inherit; pointer-events:none;
+  mask:radial-gradient(circle at left,var(--notch-cut)) left / 51% 100% no-repeat,
+    radial-gradient(circle at right,var(--notch-cut)) right / 51% 100% no-repeat;
+}
+:is(.link-ticket,.selection-accounts)::before {
+  z-index:-2; transform:translate(2px,3px); background:var(--ink);
+  /* Cast the shadow along the right and bottom edges, including the right scoop. */
+  clip-path:polygon(50% 0,100% 0,100% 100%,0 100%,0 calc(100% - 18px),50% calc(100% - 18px));
+}
+:is(.link-ticket,.selection-accounts)::after {
+  z-index:-1; border:var(--sale-rule);
+  background:radial-gradient(circle at left,var(--notch-rim)) border-box,
+    radial-gradient(circle at right,var(--notch-rim)) border-box,var(--mint);
+}
+.link-ticket {display:grid; grid-template-columns:minmax(0,.61fr) minmax(0,1fr); align-items:stretch; scroll-margin-block-start:24px}
+.entry-glow {
+  position:absolute; z-index:-3; inset:-7px -9px -10px -7px; border-radius:23px; pointer-events:none; opacity:0;
+  background:linear-gradient(105deg,#ff4086,#ff7048 32%,#ff398e 65%,#ff7048) 0% 50% / 180% 100%;
+  filter:blur(8px);
+}
+@media (prefers-reduced-motion:reduce) {
+  .entry-glow {background-size:100% 100%}
+}
+.link-intro,.link-inputs {align-content:center; min-width:0; padding:clamp(20px,2.4vw,36px)}
+.link-intro {border-right:2px dashed #849b85}
+.link-intro h2 {font-size:clamp(26px,2.75vw,39px); font-weight:800; letter-spacing:-.055em; line-height:1.04}
+.link-intro p {font-size:clamp(14px,1.15vw,17px); line-height:1.48; margin:9px 0 0; max-width:35ch}
+.link-instructions {display:flex; align-items:center; gap:7px; color:var(--ink); font-size:clamp(12px,1vw,15px); line-height:1.4}
+.link-instructions .help-trigger {width:23px; height:23px; border:1.5px solid var(--ink); background:var(--paper); color:var(--ink)}
+#sale .link-form {display:grid; gap:clamp(9px,.9vw,13px)}
+.trade-field {position:relative; min-width:0}
+.trade-field svg {position:absolute; left:16px; top:18px; width:20px; height:20px; pointer-events:none}
+#sale .trade-field textarea {
+  display:block; width:100%; min-height:58px; max-height:175px; padding:16px 14px 12px 46px; resize:vertical;
+  border:var(--sale-rule); border-radius:10px; background:#fffcf6; color:var(--ink); line-height:1.5;
+  font-size:clamp(14px,1.14vw,17px); scroll-margin-block:28vh;
+}
+#links-tip {display:flex; align-items:center; gap:7px; font-size:clamp(12px,1vw,15px); color:var(--ink)}
+#links-tip span {font-size:1.35em; line-height:1}
+.link-field-notes {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px}
+.trade-privacy-link {width:fit-content; color:var(--sale-muted); font-size:12px; text-decoration:underline; text-underline-offset:3px}
+.trade-privacy-link:hover,.trade-privacy-link:focus-visible {color:var(--ink)}
+.recent-accounts {border-top:1px dashed #8ca18d; margin-top:13px; padding-top:10px}
+.recent-accounts h3 {font-size:14px; font-weight:650; margin:0 0 6px}
+.recent-accounts [data-quick-accounts] {
+  padding:5px; margin:-5px;
+}
+.sale-active .link-ticket {margin:20px 0 0}
+
+.selection-hero {
+  isolation:isolate; display:grid; grid-template-columns:1.18fr 1fr; gap:clamp(20px,4.2vw,72px); align-items:center;
+  min-height:155px; position:relative; padding:22px 0 24px;
+}
+.selection-hero::before {
+  content:""; position:absolute; z-index:-1; inset:0; background:var(--lavender);
+  border-image:linear-gradient(to bottom,var(--lavender) calc(100% - 2px),var(--ink) 0) fill 0 // 0 100vmax;
+}
+.selection-title {display:grid; justify-items:start; gap:8px; min-width:0}
+.selection-title .inventory-name {display:none}
+.game-tag {display:inline-flex; align-items:center; gap:5px; padding:3px 14px; background:var(--sun); border:var(--sale-rule); border-radius:50%; box-shadow:1px 2px var(--ink); transform:rotate(-6deg); font-size:12px; line-height:1.2; font-style:italic; font-weight:800; letter-spacing:-.035em}
+.game-tag svg {width:14px; height:14px}
+.selection-title h1 {
+  margin:0; padding:0 5px 5px 0; color:var(--paper); font-size:clamp(42px,4.85vw,81px);
+  letter-spacing:-.057em; line-height:1.05; font-weight:900; font-style:italic; -webkit-text-stroke:4.7px var(--ink);
+  paint-order:stroke fill; text-shadow:1px 2px var(--ink),2px 3px var(--ink),3px 4px var(--ink),4px 5px var(--ink);
+}
+.selection-accounts {--notch-radius:8px; border-radius:14px; padding:14px 22px 15px}
+.selection-accounts h2 {font-size:17px; line-height:1.2; font-weight:780; letter-spacing:-.035em}
+#sale .chips {display:flex; gap:6px; flex-wrap:wrap; align-items:center; min-width:0}
+#sale .account-chip,#sale .owner-all {
+  display:inline-flex; align-items:center; width:auto; min-width:0; max-width:100%;
+  border:1.5px solid var(--ink); border-radius:24px; background:var(--paper); color:var(--ink);
+}
+#sale .account-chip>button:first-child,#sale .owner-all {
+  display:inline-flex; align-items:center; min-height:31px; min-width:0; gap:5px; padding:3px 7px 3px 4px;
+  color:inherit; font-size:12px; line-height:1.15; font-weight:650;
+}
+#sale .account-chip>button:first-child {border:0; background:none; border-radius:24px 0 0 24px}
+#sale .chip-name {max-width:16ch; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block}
+#sale .account-chip .avatar {width:22px; height:22px; display:inline-grid; place-items:center; border-radius:50%; overflow:hidden; border:1px solid var(--ink); background:#ffe59c; color:var(--ink); font-size:10px; flex:none}
+#sale .account-chip:nth-of-type(even) .avatar {background:#d7c3ed}
+#sale .avatar img {width:100%; height:100%; object-fit:cover}
+#sale .account-chip>button:last-child:not(:first-child) {
+  flex:none; width:24px; height:27px; padding:0 2px 1px 0; border:0; border-left:1px solid #c8bfc5; border-radius:0 16px 16px 0;
+  color:var(--sale-muted); background:none; font-size:17px; line-height:1;
+}
+#sale .owner-all {padding:4px 10px}
+#sale .owner-all[aria-pressed=true],#sale .account-chip:has([data-owner][aria-pressed=true]) {background:var(--ink); color:var(--paper)}
+#sale .account-chip:has([data-owner][aria-pressed=true]) [data-remove] {color:var(--paper)}
+#sale .chip-details {display:grid; text-align:left; gap:1px; min-width:0}
+#sale .chip-status {color:inherit; opacity:.85; font-size:10px; line-height:1.1; font-weight:450}
+#sale .chip-account {flex:1}
+#sale .chip-account .chip-name {width:100%; max-width:none}
+#sale .chip-status {display:flex; align-items:center; gap:3px; white-space:nowrap; line-height:11px}
+#sale .chip-account[data-state=error] .chip-status {font-weight:650}
+@keyframes chip-spin {to {transform:rotate(1turn)}}
+#sale .owner-all:where(:hover),#sale .account-chip button:hover,.link-toggle:hover {text-decoration:underline}
+.link-toggle {display:inline-flex; align-items:center; gap:3px; white-space:nowrap; flex:none; min-height:32px; border:0; padding:1px 2px; background:none; color:var(--ink); font-weight:650; font-size:12px; text-decoration:underline; text-underline-offset:3px}
+.link-toggle [aria-hidden=true] {font-size:16px}
+
+.inventory-layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(260px,21.8vw,337px); gap:clamp(22px,2.1vw,36px); align-items:start; border:0; margin:0; padding:27px 0 18px}
+.inventory-list {min-width:0}
+.inventory-toolbar {display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0; flex-wrap:nowrap}
+.inventory-toolbar h2 {font-size:clamp(29px,2.65vw,43px); line-height:1.06; font-weight:800; letter-spacing:-.06em}
+.inventory-search {display:flex; width:42%; max-width:315px; height:39px; align-items:center; gap:9px; border:var(--sale-rule); border-radius:10px; padding:0 11px; background:#fffcf6}
+.inventory-search svg {width:17px; height:17px; flex:none}
+.inventory-search input {width:100%; min-width:0; height:100%; min-height:0; border:0; outline:none; padding:0; background:transparent; color:var(--ink); font-size:13px}
+.inventory-search input:focus-visible {outline:none}
+.inventory-search:focus-within {box-shadow:0 0 0 2px var(--lavender)}
+.inventory-actions {display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 9px; font-size:12px}
+.inventory-actions [data-ratio] {display:flex; align-items:center; gap:7px; font-variant-numeric:tabular-nums}
+.inventory-actions [data-ratio]::before {content:""; width:9px; height:9px; background:#aadeb0; border:1.5px solid var(--ink); border-radius:50%}
+.check-all {position:relative; display:inline-flex; align-items:center; min-height:24px; color:var(--ink); cursor:pointer; font-size:12px; font-weight:600; text-decoration:underline; text-underline-offset:3px}
+.check-all input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit}
+.check-all:has(:focus-visible) {outline:2px solid var(--ink); outline-offset:3px}
+.check-all:has(:disabled) {opacity:.55; cursor:default}
+#sale .asset-grid {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:13px 12px; align-items:stretch;
+  padding:2px 3px 4px 0;
+}
+#sale .asset-grid.scrollable {
+  max-height:clamp(300px,64dvh,680px); overflow-y:auto; scrollbar-gutter:stable;
+  scrollbar-width:thin; scrollbar-color:#887a89 var(--paper);
+  /* Overlay scrollbars float above the grid even with a stable scrollbar gutter. */
+  padding-inline-end:20px;
+}
+#sale .asset-grid:focus-visible {outline:2px solid #7952a2; outline-offset:2px; border-radius:5px}
+#sale .asset {
+  position:relative; display:flex; flex-direction:column; min-width:0; padding:0;
+  border:var(--sale-rule); border-radius:13px; box-shadow:1.5px 2px var(--ink); background:#fffcf5; color:var(--ink); overflow:hidden;
+}
+.asset-art {
+  position:relative; display:grid; place-items:center; height:clamp(107px,7.8vw,130px); overflow:hidden; border-bottom:var(--sale-rule);
+  background-color:#eae5dd; background-color:color-mix(in srgb,var(--rarity-color,#bcb9b3) 26%,white);
+  background-image:radial-gradient(ellipse at 42% 65%,#fff5,transparent 65%);
+}
+label.asset-art {cursor:pointer}
+#sale .asset-art [data-pick] {position:absolute; z-index:1; top:8px; left:8px; appearance:none; width:21px; height:21px; padding:0; margin:0; border:1.8px solid var(--ink); border-radius:5px; background:var(--paper); cursor:pointer}
+#sale .asset-art [data-pick]:checked {background:var(--ink)}
+.asset-art [data-pick]:checked::after {content:""; position:absolute; top:3px; left:6px; width:6px; height:10px; border:solid var(--paper); border-width:0 2px 2px 0; transform:rotate(45deg)}
+#sale .asset-stock {position:absolute; z-index:1; top:7px; right:7px; min-width:25px; padding:2px 5px; border:1.2px solid var(--ink); border-radius:16px; color:var(--ink); background:var(--paper); text-align:center; font-size:10px; font-weight:700; line-height:1.2}
+#sale .asset-image {position:absolute; left:6%; bottom:3%; display:grid; place-items:center; width:88%; height:80%; margin:0; color:var(--sale-muted)}
+#sale .asset-image img {width:100%; height:100%; object-fit:contain; min-height:0; filter:drop-shadow(1px 3px 0 #30243824); transition:transform .17s ease-out}
+@media (hover:hover) {.asset-art:hover img {transform:translateY(-2px) rotate(-2deg)}}
+.asset-data {display:flex; flex-direction:column; flex:1; min-width:0; padding:9px 10px 8px}
+.asset-family,.asset-owners {font-size:10px; color:var(--sale-muted); line-height:1.2}
+.asset-family {font-weight:650}
+.asset-variant {font-weight:800; text-decoration:none; white-space:nowrap; letter-spacing:.015em}
+.asset-variant.stattrak {color:#a34809}
+.asset-variant.souvenir {color:#ffdb55}
+.asset-variant sup {position:relative; top:-.17em; font-size:.85em; line-height:0; vertical-align:baseline}
+#sale .asset-name {font-size:clamp(15px,1.1vw,19px); font-weight:750; line-height:1.08; letter-spacing:-.045em; overflow-wrap:anywhere; margin:2px 0}
+#sale .asset-owners {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0 0 6px}
+#sale .asset-unit {margin-top:auto; color:var(--sale-muted); font-size:11px; line-height:1.2; font-variant-numeric:tabular-nums}
+.asset-unit b {color:var(--ink); font-weight:650}
+#sale .asset-controls {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; border-top:1px dashed #aa9da4; padding-top:7px; margin-top:8px}
+#sale .stepper {display:inline-flex; align-items:center; flex:none; padding:0 1px; border:1.4px solid var(--ink); border-radius:7px; background:var(--paper)}
+#sale .stepper button,#sale .stepper input {margin:0; border:0; height:25px; border-radius:5px; padding:0; background:transparent; color:var(--ink); text-align:center}
+#sale .stepper button {width:21px; font-size:14px; font-weight:600; line-height:1}
+#sale .stepper button:enabled:hover {background:var(--mint)}
+#sale .stepper button:disabled {opacity:.38}
+#sale .stepper input {width:auto; min-width:0; max-width:5ch; font-size:11px; line-height:1; font-weight:700; font-variant-numeric:tabular-nums}
+#sale .asset-total {display:block; padding:0; border:0; margin-left:auto; color:var(--ink); font-size:clamp(12px,.94vw,16px); line-height:1.2; font-weight:750; letter-spacing:-.045em; overflow-wrap:anywhere}
+#sale .asset-total small {font-size:8px; letter-spacing:-.015em}
+#sale .asset:has([data-pick]:not(:checked)) {
+  --sale-rule:2px solid #978d96;
+  border-style:dashed; box-shadow:none; background:#f0ede7; color:#5c525e;
+}
+.asset-art:has([data-pick]:not(:checked)) {
+  background-color:#e9e6e1; background-color:color-mix(in srgb,var(--rarity-color,#bcb9b3) 9%,#eeeae4);
+  background-image:none;
+}
+.asset-art:has([data-pick]:not(:checked)) .asset-image {filter:saturate(.35); opacity:.58}
+#sale .asset:has([data-pick]:not(:checked)) .asset-total {color:var(--sale-muted)}
+#sale [data-list=no] {container-type:inline-size; border-top:1.5px dashed #998e98; margin-top:20px; padding-top:15px}
+.unavailable-heading {display:flex; align-items:center; gap:8px; margin:0 0 10px; color:var(--sale-muted); font-size:21px; line-height:1.12; font-weight:750; letter-spacing:-.045em}
+.unavailable-heading svg {width:17px; height:17px; flex:none}
+#sale [data-list=no] .asset-grid {grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+@container (max-width:619px) {
+  #sale [data-list=no] .asset-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:348px) {
+  #sale [data-list=no] .asset-grid {grid-template-columns:1fr}
+}
+#sale .asset.unavailable {display:grid; grid-template-columns:clamp(48px,6.1vw,84px) minmax(0,1fr); align-items:center; min-height:59px; color:var(--sale-muted); border:1.5px solid #9a9097; border-radius:10px; box-shadow:none; background:#f3efe7}
+.unavailable .asset-art {position:static; height:100%; border:0; border-right:1px solid #b1a7ad}
+#sale .unavailable .asset-image {position:static; align-self:center; width:90%; height:47px; margin:0; filter:saturate(.6); opacity:.83}
+#sale .unavailable .asset-stock {right:5px; top:50%; transform:translateY(-50%); border:0; background:transparent; padding:0; min-width:0; color:var(--sale-muted)}
+.unavailable .asset-data {padding:5px 29px 5px 8px}
+#sale .unavailable .asset-name {font-size:14px; margin:2px 0}
+#sale .unavailable .asset-owners {margin:0}
+.inventory-empty {border:1.5px dashed #958795; border-radius:13px; margin:0; padding:26px 10px; text-align:center; font-size:14px; color:var(--sale-muted)}
+#sale [data-no-accounts] {
+  display:flex; justify-content:center; align-items:center; gap:9px; width:100%; padding:16px 10px;
+  border-color:#647f70; background:#e9f6e8; cursor:pointer;
+}
+#sale [data-no-accounts] svg {
+  flex:none; width:24px; height:24px; padding:3px; border-radius:50%;
+  background:var(--ink); color:var(--paper);
+}
+#sale [data-no-accounts] strong {font-size:15px; color:var(--ink); font-weight:670}
+#sale [data-no-accounts]::after {
+  content:""; width:7px; height:7px; border-top:2px solid; border-right:2px solid; transform:rotate(45deg);
+}
+#sale [data-no-accounts]:is(:hover,:active) {background:var(--mint); border-color:var(--ink)}
+
+.payout-ticket {position:sticky; top:16px; align-self:start; min-width:0; isolation:isolate}
+.ticket-action {box-shadow:3px 4px var(--ink)}
+.payout-art,.ticket-info {box-shadow:3px 0 var(--ink)}
+.payout-art {position:relative; isolation:isolate; height:calc(clamp(147px,12.9vw,199px) + 2px); overflow:hidden; background:var(--lavender); border-radius:17px 17px 0 0; border:var(--sale-rule)}
+.payout-art::before,.payout-art::after {content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(circle,#503586 1px,transparent 1.5px) 0 0 / 6px 6px; mask-image:radial-gradient(ellipse at 0% 100%,#0002 0%,transparent 48%)}
+.payout-art::after {transform:rotate(180deg)}
+.payout-art img {position:absolute; left:50%; top:51%; transform:translate(-50%,-50%) rotate(-7deg); width:78%; height:94%; object-fit:contain}
+.ticket-star {position:absolute; width:33px; height:37px; fill:var(--sun); stroke:var(--ink); stroke-width:2.3; stroke-linejoin:round}
+.ticket-star.first {top:18%; left:10%; transform:rotate(-10deg)}
+.ticket-star.last {bottom:15%; right:10%; width:22px; height:26px; transform:rotate(15deg)}
+.ticket-speed {position:absolute; right:7%; top:18%; width:32px; height:28px; transform:rotate(-7deg); fill:none; stroke:var(--ink); stroke-width:2.3; stroke-linecap:round}
+.ticket-info,.ticket-perforation::after,.ticket-action {border-inline:var(--sale-rule); background-color:var(--mint)}
+.ticket-info {min-width:0; padding:20px 21px 7px}
+.ticket-info h2 {margin:0; font-size:clamp(24px,1.85vw,34px); font-weight:800; letter-spacing:-.055em; line-height:1.05}
+.ticket-sum {display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; margin:7px 0 13px; line-height:1}
+.ticket-sum strong {min-width:0; max-width:100%; overflow-wrap:anywhere; font-size:clamp(37px,3.55vw,59px); letter-spacing:-.07em; font-weight:850; font-variant-numeric:tabular-nums}
+.ticket-sum>span {font-size:16px; font-weight:750; letter-spacing:-.045em}
+.ticket-count {display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px}
+.ticket-count + .ticket-count {margin-top:5px}
+.ticket-count b {font-variant-numeric:tabular-nums; font-size:14px}
+#sale .ticket-discount {color:#155433; font-weight:545}
+#sale .ticket-count.ticket-discount b {background:#aee4ba; border-radius:6px; padding:2px 6px; font-size:1em; white-space:nowrap}
+#sale .ticket-net {font-weight:660}
+#sale .ticket-count.ticket-net b {font-size:1.1em; font-weight:795; white-space:nowrap}
+.ticket-perforation {
+  position:relative;
+  height:20px;
+  --left-notch:0px;
+  --notch-rim:var(--ink) 9.5px,transparent 10.5px;
+  --notch-cut:transparent 7.5px,#000 8.5px;
+}
+/* The hard shadow follows the right edge only; the left scoop has a single ink stroke. */
+.ticket-perforation::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-1px -3px -5px auto;
+  width:16px;
+  background:radial-gradient(circle at right calc(50% + 2px),transparent 7.5px,var(--ink) 8.5px);
+}
+.ticket-perforation::after {
+  content:"";
+  position:absolute;
+  inset:-1px 0;
+  background-image:repeating-linear-gradient(90deg,transparent 0 4px,#667869 4px 9px),
+    radial-gradient(circle at var(--left-notch) center,var(--notch-rim)),
+    radial-gradient(circle at right center,var(--notch-rim));
+  background-position:center;
+  background-size:calc(100% - 24px) 1.5px,auto,auto;
+  background-repeat:no-repeat;
+  background-origin:border-box;
+  mask:radial-gradient(circle at var(--left-notch) center,var(--notch-cut)) left / 51% 100% no-repeat,
+    radial-gradient(circle at right center,var(--notch-cut)) right / 51% 100% no-repeat;
+}
+.ticket-action {min-width:0; padding:8px 20px 8px; border-bottom:var(--sale-rule); border-radius:0 0 17px 17px}
+.sell-action {display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; background:var(--ink); color:var(--paper); border:var(--sale-rule); font-weight:750; font-size:17px; letter-spacing:-.03em; padding:12px 17px; border-radius:11px; box-shadow:1.5px 2.5px var(--paper)}
+.sell-action svg {width:21px; height:21px; flex:none}
+.sell-action:enabled:hover {background:#453448}
+.sell-action:disabled {background:#6b6c66; border-color:#6b6c66}
+.inventory-export {
+  position:relative; display:block; margin:5px auto 0; padding:8px 4px; border:0;
+  background:none; color:#40544b; font-size:13px; font-weight:450; line-height:1.25;
+  text-decoration:underline; text-decoration-color:#40544b70; text-underline-offset:3px;
+}
+.inventory-export:enabled:hover {color:var(--ink); text-decoration-color:currentColor}
+.inventory-export:disabled {color:#77827c; text-decoration:none}
+.inventory-export[aria-busy=true]::before {
+  content:""; position:absolute; right:calc(100% + 3px); top:calc(50% - 6px);
+  width:12px; height:12px; box-sizing:border-box; border-radius:50%;
+  border:1.5px solid #77827c50; border-top-color:currentColor; animation:chip-spin .8s linear infinite;
+}
+@media (prefers-reduced-motion:reduce) {
+  .inventory-export[aria-busy=true]::before {animation:none}
+}
+.export-error {margin-top:7px; color:#852632; font-size:13px; line-height:1.3}
+
+@media (min-width:1650px) {
+  .selection-hero {min-height:180px}
+  .asset-data {padding:12px}
+}
+@media (max-width:1250px) {
+  .inventory-layout {gap:20px; grid-template-columns:minmax(0,1fr) 250px}
+  #sale .asset-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .selection-hero {gap:24px}
+}
+@media (max-width:1000px) {
+  .selection-hero {grid-template-columns:1.1fr 1fr; gap:20px; min-height:145px}
+  .selection-title h1 {font-size:4.65vw; -webkit-text-stroke-width:3.3px}
+  .selection-accounts {padding:12px 16px}
+  .inventory-layout {grid-template-columns:minmax(0,1fr) 223px; gap:17px}
+  #sale .asset-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ticket-info,.ticket-action {padding-inline:15px}
+}
+@media (max-width:760px) {
+  .link-ticket {grid-template-columns:1fr}
+  .link-intro {border-right:0; border-bottom:1.5px dashed #849b85}
+  .link-intro,.link-inputs {padding:17px 21px}
+  .link-intro p {max-width:none; margin-top:5px}
+  /* The visible question mark is small. Leave a larger hit area in the gap around it. */
+  .link-instructions {min-height:24px}
+  .link-instructions .help-trigger {position:relative; width:18px; height:18px; font-size:11px; line-height:1}
+  .link-instructions .help-trigger::after {content:""; position:absolute; inset:-10px}
+  #sale [data-quick-accounts] {gap:5px}
+  #sale [data-quick-accounts] .account-chip>button:first-child {min-height:27px; padding:2px 6px 2px 3px; gap:4px; font-size:11px}
+  #sale [data-quick-accounts] .avatar {width:17px; height:17px}
+  #sale [data-quick-accounts] .chip-name {max-width:13ch}
+  .recent-heading h3 {font-size:13px}
+  .recent-heading .link-toggle {font-size:11px}
+  .recent-accounts {margin-top:9px; padding-top:6px}
+
+  /* Use the same live payout controls at both sizes. Keep notices and open
+     deals in normal flow between the account picker and the item search. */
+  #sale.sale-active {display:grid; grid-template-columns:minmax(0,1fr); isolation:isolate}
+  .selection-hero,[data-inventory],.inventory-layout {display:contents}
+  .selection-hero::before {position:relative; grid-area:1 / 1 / 4}
+  .selection-title {grid-area:1 / 1; padding-block:15px 10px; gap:6px}
+  .selection-title .inventory-name {display:inline}
+  .selection-title .selection-name,.inventory-toolbar h2 {display:none}
+  .selection-title h1 {font-size:clamp(30px,8.4vw,48px); text-shadow:1px 2px var(--ink),2px 3px var(--ink),3px 4px var(--ink)}
+  .selection-accounts {grid-area:3 / 1; margin:14px 0 18px; padding:8px 14px 11px}
+  .accounts-heading {gap:4px 7px}
+  .inventory-list {margin:14px 0 10px}
+  .inventory-search {width:100%; height:40px; max-width:none; padding-inline:10px}
+  .inventory-search input {font-size:16px}
+  .payout-ticket {grid-area:2 / 1; position:relative; top:auto; display:grid; grid-template-columns:25% minmax(0,1fr); grid-template-rows:auto 20px auto; grid-template-areas:"ill info" "ill line" "ill action"}
+  .payout-art {grid-area:ill; z-index:-1; height:auto; border-radius:17px 0 0 17px; box-shadow:3px 4px var(--ink)}
+  .payout-art img {width:98%; height:94%}
+  .ticket-star.first {width:19px; left:8%; top:4%}
+  .ticket-star.last {width:15px; right:7%; bottom:7%}
+  .ticket-speed {display:none}
+  .ticket-info,.ticket-perforation::after,.ticket-action {border-left:0}
+  .ticket-info {grid-area:info; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 8px; padding:11px 13px 0; border-top:var(--sale-rule); border-radius:0 17px 0 0}
+  .ticket-info h2 {font-size:16px}
+  .ticket-sum {min-width:0; margin:0 0 3px}
+  .ticket-sum strong {font-size:clamp(23px,6.6vw,32px)}
+  .ticket-sum>span,.ticket-count b {font-size:12px}
+  .ticket-count {width:100%; font-size:12px}
+  .ticket-count + .ticket-count {margin:0}
+  .ticket-perforation {grid-area:line; --left-notch:-20px}
+  .ticket-action {grid-area:action; display:flex; flex-wrap:wrap; align-items:center; gap:5px 16px; padding:1px 12px 10px; border-radius:0 0 17px 0}
+  .ticket-action p {order:1; width:100%; overflow-wrap:anywhere}
+  .sell-action {flex:1 0 auto; width:auto; gap:4px; min-height:40px; padding:7px 9px; font-size:14px}
+  .sell-action svg {width:17px}
+  .inventory-export {margin:0 auto; padding:7px 0; font-size:12px}
+
+  #sale #ready-results {grid-template-columns:repeat(auto-fill,minmax(min(100%,max(104px,17vw)),1fr)); gap:9px 7px}
+  #sale .asset-grid.scrollable {max-height:58dvh; padding-inline-end:6px; scrollbar-gutter:auto}
+  #sale .asset:not(.unavailable) {border-radius:10px}
+  .asset-art {height:clamp(71px,18vw,91px)}
+  #sale .asset-art [data-pick] {top:5px; left:5px; width:17px; height:17px}
+  .asset-art [data-pick]:checked::after {top:1px; left:4px; width:5px; height:9px}
+  #sale .asset:not(.unavailable) .asset-stock {top:5px; right:4px; min-width:20px; padding:1px 4px}
+  #sale .asset:not(.unavailable) .asset-image {height:73%}
+  .asset-data {padding:6px}
+  .asset-family {overflow-wrap:anywhere}
+  #sale .asset-name {font-size:clamp(13px,3vw,15px); line-height:1.13}
+  #sale .asset-owners {margin-bottom:4px}
+  #sale .asset-unit {font-size:10px; overflow-wrap:anywhere}
+  #sale .asset-controls {gap:4px; margin-top:5px; padding-top:5px}
+  #sale .stepper {display:grid; grid-template-columns:1fr minmax(0,1.3fr) 1fr; width:100%; padding:0}
+  #sale .stepper :is(input,button) {width:100%; max-width:none; height:31px; font-size:16px}
+  #sale .asset-total {font-size:13px}
+  #sale .asset-total small {font-size:9px}
+}
+@media (min-width:761px) and (max-height:560px) {
+  .payout-art {height:97px}
+  .ticket-info {padding-block:12px 3px}
+}
+@media (max-width:540px) {
+  .unavailable-heading {font-size:19px}
+  #sale .asset.unavailable {grid-template-columns:40px minmax(0,1fr); min-height:56px}
+  #sale .unavailable .asset-image {height:34px}
+  .unavailable .asset-data {padding:4px 20px 4px 5px}
+  #sale .unavailable .asset-name {font-size:12px}
+  .unavailable .asset-family,#sale .unavailable .asset-owners,#sale .unavailable .asset-stock {font-size:9px}
+}
+@media (max-width:380px) {
+  .ticket-info,.ticket-action {padding-inline:9px}
+  .ticket-count {font-size:11px}
+  .payout-ticket {grid-template-columns:22% minmax(0,1fr)}
+}

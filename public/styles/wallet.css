@@ -1,0 +1,75 @@
+/* Компоновка строки адреса и истории выводов в общем стиле мини-апа. */
+#demo-screen .demo-address-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+#demo-screen [data-address-action],
+#demo-screen .demo-reload {
+  margin: 0 0 3px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 17px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#demo-screen #withdrawal-history [data-withdrawals] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+#demo-screen #withdrawal-history [data-load-more] {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#demo-screen .mini-wallet-top .mini-history-link svg {
+  width: 17px;
+  height: 17px;
+}
+#mini-withdrawal-details .mini-record-icon svg {
+  width: 22px;
+  height: 22px;
+}
+#demo-screen #withdraw-page[data-mini-history] {
+  padding-top: 0;
+}
+#demo-screen .wallet-action .help:empty {
+  display: none;
+}
+#demo-screen .wallet-field-hint:not(:empty) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 370px) {
+  #demo-screen .demo-address-line [data-address-action] {
+    font-size: 11px;
+  }
+}
+@media (max-width: 330px) {
+  #demo-screen #wallet .mini-record-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #demo-screen #wallet .mini-record-title {
+    font-size: 11px;
+  }
+  #demo-screen #wallet #payout-network b {
+    display: none;
+  }
+  #demo-screen #wallet .currency-trigger {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  #demo-screen #wallet .currency-trigger b {
+    font-size: 12px;
+  }
+  #demo-screen #wallet .demo-address-line .field-label {
+    font-size: 12px;
+  }
+}

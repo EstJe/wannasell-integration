@@ -1,0 +1,305 @@
+/* В примере фон под меню и в вырезах билетов совпадает с фоном страницы. */
+html.mini-layout,
+.mini-nav,
+:is(.mini-hero, .mini-wallet-ticket .mini-wallet-summary)::before,
+:is(.mini-hero, .mini-wallet-ticket .mini-wallet-summary)::after {
+  background-color: #fff;
+}
+#demo-screen {
+  display: contents;
+}
+#demo-screen > :is(#sell-page, #withdraw-page, #mini-profile) {
+  padding-top: var(--mini-heading-top);
+}
+/* На узких экранах свободное место делят строки цен. Слоганы остаются
+   над меню даже при загрузке, а длинные списки прокручиваются как обычно. */
+#content:has(#sell-page:not([data-selection])) {
+  display: flex;
+  flex-direction: column;
+  min-height: min(var(--mini-room), 700px);
+}
+#demo-screen > #sell-page:not([data-selection]),
+#demo-screen .mini-market,
+#demo-screen #containers {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+#demo-screen #containers .mini-case {
+  flex-grow: 1;
+}
+#demo-screen .mini-promises {
+  margin-bottom: 15px;
+}
+#demo-screen :is(.mini-history-head, .mini-history-link, .mini-record-icon, .trade-privacy-link) svg,
+#demo-dialog .trade-privacy-link svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#demo-screen .mini-record-icon svg,
+#demo-screen [data-mini-back] svg {
+  width: 22px;
+  height: 22px;
+}
+#demo-screen .mini-record-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+#demo-screen .mini-history-link,
+.link-form .trade-privacy-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font-weight: 620;
+  font-size: 13px;
+}
+#demo-screen .link-form .trade-privacy-link {
+  font-weight: 530;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-form .trade-privacy-link svg {
+  width: 14px;
+  height: 14px;
+}
+.link-form .trade-field {
+  display: block;
+  position: relative;
+  width: 100%;
+}
+.link-form .trade-field svg {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 11px;
+  top: 13px;
+  pointer-events: none;
+}
+.link-form textarea {
+  display: block;
+  width: 100%;
+  border: 1.75px solid var(--ink);
+  border-radius: 11px;
+  padding: 10px 8px 10px 36px;
+  line-height: 21px;
+  background: var(--field);
+  color: var(--ink);
+  resize: vertical;
+}
+.link-form .demo-submit {
+  width: 100%;
+  margin-top: 7px;
+}
+#mini-slogans {
+  transition: transform 1s ease;
+}
+#mini-slogans.demo-next {
+  transform: translateY(-100%);
+}
+.mini-case-art {
+  position: relative;
+  overflow: hidden;
+}
+.mini-case-art svg {
+  width: 22px;
+  height: 22px;
+}
+.mini-case-art:has(img) > svg {
+  display: none;
+}
+.mini-case strong {
+  white-space: nowrap;
+}
+.demo-search {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 13px 0 0;
+  background: var(--field);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 9px 11px;
+  color: var(--ink);
+}
+.demo-search::placeholder {
+  font-size: 14px;
+}
+#demo-dialog {
+  margin: auto;
+  padding: 16px;
+  width: 410px;
+  border-radius: 19px;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 2px 5px var(--ink);
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.45;
+  overscroll-behavior: contain;
+}
+#demo-dialog::backdrop {
+  background: #231b2b66;
+  backdrop-filter: blur(3px);
+}
+#demo-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+#demo-dialog header h2 {
+  font-size: clamp(19px, 5.6vw, 23px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+  margin: 0;
+}
+#demo-dialog header button {
+  font-size: 23px;
+  border-radius: 50%;
+  flex: none;
+  padding: 0;
+}
+#account-picker .link-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+#account-picker .link-instructions {
+  font-size: 12px;
+}
+#demo-dialog p {
+  margin: 11px 0;
+}
+#demo-dialog [data-more],
+.mini-history [data-more] {
+  width: 100%;
+  margin-top: 8px;
+}
+#demo-dialog .mini-case {
+  font-size: 13px;
+  min-height: 52px;
+}
+#demo-dialog .mini-case strong {
+  font-size: 13px;
+}
+.demo-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 15px;
+}
+.demo-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.2;
+  padding-inline: 5px;
+  white-space: normal;
+}
+
+#open-deals .open-deal b {
+  white-space: nowrap;
+}
+#open-deals .open-deal-clock {
+  flex: none;
+}
+.avatar > img {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+}
+.avatar {
+  position: relative;
+}
+#account-picker .trade-field {
+  flex-basis: 100%;
+}
+#sale .inventory-search svg,
+#sale .unavailable-heading svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#sale .asset-art .asset-image:empty::after {
+  content: '◇';
+}
+#deal-dialog .deal-offer-reference :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#deal-dialog .quote-item .mini-case-art,
+.trade-item .mini-case-art {
+  width: 29px;
+  height: 24px;
+  flex: none;
+  background: none;
+  border-radius: 4px;
+}
+:is(.quote-item, .trade-item) .mini-case-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:is(.quote-item, .trade-item) .mini-case-art svg {
+  width: 17px;
+  height: 17px;
+}
+.record-credit svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+#mini-sale-details .trade-items {
+  min-width: 0;
+}
+#mini-sale-details .trade-items tbody th {
+  overflow-wrap: anywhere;
+}
+#mini-sale-details .trade-items thead th:nth-child(2) {
+  white-space: nowrap;
+}
+.deal-receipt .receipt-marker svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 370px) {
+  #content {
+    --mini-gutter: 11px;
+  }
+}
+@media (max-width: 330px) {
+  #sale .link-ticket .link-form {
+    gap: 0 6px;
+  }
+  #sale .link-ticket .link-instructions,
+  #demo-screen .link-form .trade-privacy-link {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mini-slogans {
+    transition: none;
+  }
+}

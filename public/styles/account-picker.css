@@ -1,0 +1,84 @@
+.accounts-heading h2 {margin-right:2px}
+@media (min-width:761px) {
+  .selection-hero {grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+}
+.accounts-heading {display:flex; align-items:center; flex-wrap:wrap; gap:5px 9px}
+.accounts-heading [data-add-account] {margin-inline-start:auto}
+#sale .accounts-heading .owner-all {font-size:11px; min-height:25px; padding:3px 9px}
+#sale .chips[data-accounts] {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,142px),1fr)); gap:6px;
+}
+#sale [data-accounts]:not(:empty) {margin-top:7px}
+#sale .account-chip.active {width:100%}
+#sale .chip-account[aria-busy=true] .avatar {position:relative; overflow:visible}
+#sale .chip-account[aria-busy=true] .avatar img {border-radius:50%}
+#sale .account-chip:has([data-state=loading]) {background:#fff0bd; border-color:#92641c}
+#sale .account-chip:has([data-state=loading][aria-pressed=true]) {background:var(--ink); border-color:var(--ink)}
+#sale .account-chip:has([data-state=error]) {background:#ffe5df;border-color:#ab505d;color:#782b3c}
+#sale .account-chip:has([data-state=error]) [data-remove] {color:inherit;border-left-color:#d3979d}
+#sale .account-chip:has([data-state=error][aria-pressed=true]) {box-shadow:inset 0 0 0 1px #ab505d}
+#sale .chip-account[data-state=error] .chip-details {flex:1;container:chip-details / inline-size}
+#sale .chip-status-full {display:none}
+@container chip-details (min-width:90px) {
+  #sale .chip-status-full {display:inline}
+  #sale .chip-status-short {display:none}
+}
+#sale [data-retry-inventory] {
+  flex:none;display:grid;place-items:center;width:25px;height:29px;padding:0;
+  border:0;border-left:1px solid #d3979d;background:transparent;color:inherit;font-size:19px;line-height:1;
+}
+#sale [data-retry-inventory]:hover {background:#f8cfcb;text-decoration:none}
+#sale .chip-account[data-state=loading] .avatar::after {
+  content:""; position:absolute; inset:-4px; border:2px solid #d5b874;
+  border-top-color:#79500e; border-right-color:#79500e; border-radius:50%;
+}
+#sale .chip-account[data-state=loading][aria-pressed=true] .avatar::after {border-color:#716048; border-top-color:var(--sun); border-right-color:var(--sun)}
+#sale .chip-account[data-state=loading] {padding-left:7px; gap:7px}
+@media (prefers-reduced-motion:no-preference) {
+  #sale .chip-account[data-state=loading] .avatar::after {animation:chip-spin .9s linear infinite}
+}
+#sale:not(.sale-active) > [data-sale-notice] {display:none}
+.recent-heading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 10px; margin-bottom:5px}
+.recent-heading h3 {margin:0}
+#sale [data-quick-recent] {border-radius:24px}
+
+#account-picker {width:min(760px,calc(100% - 24px)); max-width:calc(100% - 24px)}
+/* Opening the dialog focuses its container. Keep the focus ring on its interactive controls. */
+#account-picker:focus {outline:none}
+#account-picker .dialog-top h2 {font-size:clamp(22px,3vw,34px); line-height:1.13}
+#account-picker .dialog-inner {display:grid; gap:17px}
+#account-picker .dialog-top {align-items:center; margin:0}
+#account-picker .trade-field textarea {min-height:56px; font-size:16px}
+#account-picker .notice {margin:0}
+.picker-recent {min-width:0; margin:0; padding:0; border:0}
+.picker-heading {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; margin-bottom:8px}
+.picker-heading h3 {margin:0; font-size:16px}
+.picker-actions {display:flex; justify-content:flex-end; gap:8px; margin-top:12px}
+.picker-actions[aria-hidden="true"] {visibility:hidden}
+[data-recent-accounts] {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:6px;
+  max-height:clamp(150px,40dvh,350px); overflow-y:auto; overscroll-behavior:contain; padding:3px;
+}
+.picker-row {
+  display:flex; align-items:center; min-width:0; min-height:49px; gap:10px; padding:5px 9px;
+  cursor:pointer; border:1.5px solid #aea4ad;
+  border-radius:11px; background:var(--field);
+}
+.picker-row:has(:checked) {background:var(--mint); border-color:var(--ink)}
+.picker-row input {width:18px; height:18px; flex:none; margin:0; padding:0; accent-color:var(--ink)}
+.picker-row > span:last-child {display:grid; min-width:0; gap:2px}
+.picker-row strong {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px}
+.picker-row small {color:var(--sale-muted); font-size:11px; font-variant-numeric:tabular-nums}
+@media (max-width:480px) {
+  .picker-row {min-height:43px; padding:4px 8px; gap:8px}
+  .picker-row .avatar {width:23px; height:23px}
+  .picker-row strong {font-size:13px}
+  .picker-row > span:last-child {gap:0}
+  [data-recent-accounts] {gap:4px}
+  #sale .chips[data-accounts] {grid-template-columns:repeat(auto-fill,minmax(min(100%,116px),1fr))}
+  #account-picker {max-height:calc(100dvh - 24px)}
+  #account-picker .dialog-inner {padding:19px clamp(10px,3vw,16px)}
+  #account-picker .dialog-top {gap:6px}
+  #account-picker .dialog-top h2 {font-size:clamp(17px,5.45vw,24px)}
+  #account-picker .icon-btn {width:32px; height:32px}
+}

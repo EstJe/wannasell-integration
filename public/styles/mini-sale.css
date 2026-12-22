@@ -1,0 +1,203 @@
+/* The same entry form moves between the home screen and the account picker. */
+#sale {
+  margin:0;
+  --sale-rule:1.75px solid var(--ink);
+}
+#sale .link-ticket {
+  display:block; padding:11px 15px 12px;
+  background:var(--mint); border:0; border-radius:0 0 17px 17px;
+}
+#sale :is(.link-ticket,.selection-accounts,.selection-hero)::before,
+#sale :is(.link-ticket,.selection-accounts)::after {content:none}
+#sale .link-intro,#sale .link-inputs {padding:0; border:0}
+#sale .link-intro h2 {margin-bottom:2px; font-size:clamp(18px,5.2cqw,22px); line-height:1.12; letter-spacing:-.042em; font-weight:770}
+#sale .link-form {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:6px 12px; min-width:0;
+}
+#sale .link-ticket .link-form {
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 10px;
+}
+#sale .link-ticket .link-instructions {font-size:clamp(11px,2.77cqw,12px); gap:6px}
+#sale .link-ticket .trade-privacy-link {font-size:clamp(10.5px,2.7cqw,11.5px)}
+#sale .link-ticket :is(.trade-field,[data-entry-notice]) {flex-basis:100%; margin-top:4px}
+#sale .trade-field {grid-column:1 / -1}
+#sale .trade-field svg {width:19px; height:19px; left:12px; top:12.5px}
+#sale .trade-field textarea {
+  min-height:44px; font-size:16px; line-height:22px; padding:9px 10px 9px 38px;
+  resize:none; border-radius:12px; background:var(--field);
+}
+#sale .trade-field textarea::placeholder {font-size:14px}
+#sale .link-instructions {justify-content:start; font-size:12px; line-height:1.25}
+#sale .link-instructions label {text-wrap:balance}
+#sale .link-instructions .help-trigger {position:relative; font-size:11px; width:18px; height:18px; line-height:1}
+#sale .link-instructions .help-trigger::after {content:""; position:absolute; inset:-7px}
+#sale #paste-guide {grid-template-columns:minmax(0,1fr); gap:7px; padding:11px}
+#sale #paste-guide img {min-width:0; max-width:100%; height:auto}
+#sale .trade-privacy-link {display:inline-flex; gap:3px; align-items:center; min-height:30px; font-size:11.5px}
+#sale [data-entry-notice] {grid-column:1 / -1; margin:4px 0}
+#sale .recent-accounts {border-top:0; padding:0; margin:6px 0 0}
+#sale .recent-heading {margin:0 0 3px}
+#sale .recent-heading h3 {font-size:13px; font-weight:560; margin:0}
+#sale .recent-heading button {font-size:12px; min-height:30px; text-decoration:none; padding-left:10px}
+#sale .recent-heading button::after {
+  content:""; width:6px; height:6px; margin-left:2px;
+  border-top:1.5px solid; border-right:1.5px solid; transform:rotate(45deg);
+}
+#sale .chips:is([data-quick-accounts],[data-accounts]) {
+  display:flex; flex-wrap:wrap; max-height:none; overflow:visible; gap:5px;
+}
+#sale .chips .account-chip {flex:none; width:auto; max-width:55%}
+#sale .chips .account-chip > button:first-child {min-height:30px; font-size:12px; gap:5px; padding:3px 8px 3px 4px; border-radius:24px}
+#sale .chips .avatar {width:20px; height:20px}
+#sale .chips .chip-name,#sale .chips .chip-details {max-width:16ch}
+@media (max-width:760px) {
+  #sale .chips .chip-name,#sale .chips .chip-details {max-width:13ch}
+}
+
+/* Preserve the live payout and its export/selection handlers on every viewport,
+   including wide Telegram Desktop windows. */
+#sale.sale-active {display:grid; grid-template-columns:minmax(0,1fr); isolation:isolate}
+#sale .selection-hero,#sale [data-inventory],#sale .inventory-layout {display:contents}
+#sale .selection-title {
+  grid-area:1 / 1; display:flex; align-items:center; justify-content:space-between; padding:0 0 5px;
+}
+#sale .selection-title :is(.game-tag,.selection-name),#sale .inventory-toolbar h2 {display:none}
+#sale .selection-title .inventory-name {display:inline}
+#sale .selection-title h1 {
+  padding:0; color:var(--ink); font-style:normal; text-shadow:none; -webkit-text-stroke:0;
+}
+#sale .selection-title h1:focus {outline:none}
+#sale .payout-ticket {
+  position:relative; top:auto; grid-area:2 / 1;
+  display:grid; grid-template-columns:23% minmax(0,1fr); grid-template-rows:auto 16px auto;
+  grid-template-areas:"ill info" "ill line" "ill action";
+}
+#sale .payout-art {grid-area:ill; height:auto; z-index:-1; border-radius:16px 0 0 16px; box-shadow:2px 3px var(--ink)}
+#sale .payout-art img {width:96%; height:86%}
+#sale .ticket-star.first {width:15px; height:19px; top:8%; left:9%}
+#sale .ticket-star.last {width:12px; height:15px; bottom:9%; right:8%}
+#sale .ticket-speed {display:none}
+#sale .ticket-info,#sale .ticket-perforation::after,#sale .ticket-action {border-left:0}
+#sale .ticket-info {
+  grid-area:info; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:3px 7px;
+  padding:10px 12px 0; border-top:var(--sale-rule); border-radius:0 16px 0 0; box-shadow:2px 0 var(--ink);
+}
+#sale .ticket-info h2 {font-size:15px; letter-spacing:-.035em; font-weight:730}
+#sale .ticket-sum {margin:0 0 3px; min-width:0; gap:4px}
+#sale .ticket-sum strong {font-size:clamp(21px,6.6vw,29px); letter-spacing:-.06em}
+#sale .ticket-sum > span {font-size:11px; letter-spacing:0}
+#sale .ticket-count {width:100%; font-size:12px; margin:0; line-height:1.32}
+#sale .ticket-count b {font-size:12px}
+#sale .ticket-info:has(.ticket-discount:not([hidden])) {row-gap:6px; column-gap:4px}
+#sale .ticket-info:has(.ticket-discount:not([hidden])) .ticket-count {
+  font-size:clamp(11px,3cqw,12.5px); line-height:1.2; letter-spacing:-.012em; gap:4px;
+}
+#sale .ticket-perforation {grid-area:line; height:16px; --left-notch:-20px}
+#sale .ticket-perforation::before {right:-2px}
+#sale .ticket-action {
+  grid-area:action; display:flex; flex-wrap:wrap; align-items:center; gap:5px 17px;
+  padding:0 12px 10px; border-radius:0 0 16px 0; box-shadow:2px 3px var(--ink);
+}
+#sale .ticket-action p {order:1; width:100%; overflow-wrap:anywhere}
+#sale .sell-action {flex:1 0 auto; width:auto; min-height:40px; padding:7px 10px; gap:5px; font-size:14px}
+#sale .sell-action svg {width:17px}
+#sale .inventory-export {margin:0 auto; padding:6px 0; min-height:36px; font-size:12px}
+
+#sale .selection-accounts {grid-area:3 / 1; margin:14px 0 0; padding:0; border:0}
+#sale .selection-accounts:has([data-accounts]:empty) {display:none}
+#sale .accounts-heading h2 {font-size:15px}
+#sale .accounts-heading [data-add-account] {text-decoration:none; font-size:13px}
+
+#sale .chips[data-accounts] {row-gap:9px}
+#sale .account-chip.active {position:relative}
+#sale .account-chip.active > .chip-account {flex:0 1 auto}
+/* Reserve just the first nickname's width while a profile is streaming.
+   The retry and remove controls are overlaid and never affect wrapping. */
+#sale .chip-account[data-state] .chip-details {
+  flex:0 1 auto; container-type:normal; grid-template-columns:minmax(0,1fr);
+}
+#sale .chip-details::before {
+  grid-area:1 / 1; content:attr(data-chip-label); visibility:hidden; white-space:nowrap; overflow:hidden;
+}
+#sale .chip-account .chip-name {grid-area:1 / 1; container-type:inline-size}
+/* Loading, ready and error colours and the spinner come from account-picker.css. */
+#sale .chip-account[data-state=error] .avatar {visibility:hidden}
+#sale [data-retry-inventory] {
+  position:absolute; inset:0 auto 0 0; width:28px; height:100%;
+  border:0; border-radius:50%;
+}
+#sale .account-chip.active > button[data-remove]:last-child {
+  position:absolute; top:-5px; right:-3px; width:15px; height:15px; padding:0;
+  display:grid; place-items:center; border-radius:50%; border:1px solid currentColor;
+  background:var(--paper); color:var(--ink); font-size:13px; font-weight:550; text-decoration:none;
+}
+#sale .account-chip.active > [data-remove]::after {content:""; position:absolute; inset:-4px}
+#sale .account-chip.active > button[data-remove]:hover {background:#ffe5df}
+#sale .inventory-list {margin:12px 0 16px}
+#sale .inventory-search {width:100%; max-width:none; height:43px; padding-inline:11px; border-radius:12px}
+#sale .inventory-search input {font-size:16px}
+#sale .inventory-search input::placeholder {font-size:14px}
+#sale .inventory-actions {gap:4px; margin:4px 0; font-size:13px}
+#sale .check-all {font-size:13px; min-height:34px; text-decoration:none}
+
+/* Keep the grid as the scroll container for incremental loading. */
+#sale #ready-results,#sale [data-list=no] .asset-grid {
+  grid-template-columns:minmax(0,1fr); gap:0; padding:0;
+}
+#sale .asset-grid.scrollable {
+  max-height:clamp(272px,calc(var(--mini-room) * .62),680px); scrollbar-gutter:auto;
+}
+#sale .asset:not(.unavailable),#sale .asset.unavailable {
+  display:grid; grid-template-columns:48px minmax(0,1fr); gap:10px; align-items:center; padding:8px 0;
+  border:0; border-bottom:1px solid #e6ddd9; border-radius:0; box-shadow:none; background:none;
+}
+#sale .asset:last-child {border-bottom:0}
+#sale .asset-art {
+  display:grid; place-items:center; width:100%; height:46px; position:relative; overflow:visible;
+  border:0; border-radius:11px;
+}
+#sale .asset-art [data-pick] {width:17px; height:17px; top:-3px; left:0; border-width:1.5px}
+#sale .asset-art [data-pick]:checked::after {top:1px; left:4px; width:5px; height:9px}
+#sale .asset:not(.unavailable) .asset-image,#sale .unavailable .asset-image {position:static; width:96%; height:39px}
+#sale .asset:not(.unavailable) .asset-stock,#sale .unavailable .asset-stock {
+  top:auto; right:-2px; bottom:-3px; transform:none; padding:1px 4px; min-width:0;
+  border:1px solid #cebfc6; font-size:10px; background:var(--paper); border-radius:10px;
+}
+#sale .asset-data {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:8px; align-content:center;
+  padding:0; line-height:1.22;
+}
+#sale .asset-data > * {grid-column:1}
+#sale .asset-family,#sale .asset-owners {font-size:10px; margin:0}
+#sale .asset-name {font-size:14px; line-height:1.15; font-weight:620; letter-spacing:-.025em; margin:1px 0}
+#sale .asset-unit {font-size:11px; margin:2px 0 0}
+#sale .asset-unit b {font-weight:500; color:inherit}
+#sale .asset-controls {
+  grid-area:1 / 2 / 5; align-self:center;
+  display:flex; flex-direction:column-reverse; gap:4px; align-items:end;
+  width:98px; margin:0; padding:0; border:0;
+}
+#sale .asset-total {max-width:100%; font-size:14px; font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+#sale .asset-total small {font-size:10px; color:var(--sale-muted); font-weight:500}
+#sale .stepper {
+  display:grid; grid-template-columns:1fr minmax(0,1.3fr) 1fr; width:100%; padding:0;
+  border:1px solid #b5a8b4; border-radius:10px; background:var(--field);
+}
+#sale .stepper :is(input,button) {width:100%; max-width:none; height:32px; font-size:16px}
+#sale .stepper input {letter-spacing:-.05em; font-weight:570}
+#sale .stepper button {font-size:18px; font-weight:500}
+#sale .unavailable-heading {font-size:17px}
+
+@media (max-width:370px) {
+  #sale .link-ticket {padding-inline:11px}
+  #sale .link-instructions,#sale .trade-privacy-link {font-size:11px}
+  #sale .payout-ticket {grid-template-columns:20% minmax(0,1fr)}
+  #sale .ticket-info,#sale .ticket-action {padding-inline:8px}
+  #sale .ticket-info h2 {font-size:14px}
+  #sale .ticket-count,#sale .inventory-export {font-size:11px}
+  #sale .sell-action {padding-inline:7px; font-size:13px}
+  #sale .asset:not(.unavailable),#sale .asset.unavailable {grid-template-columns:42px minmax(0,1fr); gap:7px}
+  #sale .asset-controls {width:90px}
+  #sale .asset-name {font-size:13px}
+}

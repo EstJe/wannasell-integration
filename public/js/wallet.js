@@ -1,0 +1,724 @@
+// Вкладки «Вывести» и «Кабинет». Оформление и подписи повторяют мини-ап.
+// Все операции с деньгами проходят через api(). Браузер показывает результат,
+// пересчитывает подсказки для формы и обновляет данные после действия.
+function createWallet({
+  api,
+  now,
+  historyPage,
+  bindHistory,
+  time,
+  stamp,
+  addressAction,
+  go,
+  esc,
+  fmt,
+  showDialog,
+  auxiliaryDialog,
+  closeModal,
+  showWarn,
+  icons,
+  document,
+  window,
+}) {
+  // Выбор валюты и сети поддерживает мышь, сенсорный ввод и клавиатуру.
+  const usdtIcon =
+    '<svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#21876d"/><path fill="#fff" fill-rule="evenodd" d="M18 15.4v-3.6h6V8.6H8v3.2h6v3.6c-4.9.2-8.6 1.1-8.6 2.2 0 1.2 3.7 2.1 8.6 2.3v6h4v-6c4.9-.2 8.6-1.1 8.6-2.3 0-1.1-3.7-2-8.6-2.2Zm0 .7c4.1.2 7.1.8 7.1 1.4 0 .8-4.1 1.4-9.1 1.4s-9.1-.6-9.1-1.4c0-.6 3-1.2 7.1-1.4v2h4v-2Z"/></svg>';
+  const tronIcon =
+    '<svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#cc3549"/><path d="m6.6 6 16.3 3.1 3.5 3.9-12.1 13.9L6.6 6Zm0 0 10.1 9.5 6.2-6.4m-6.2 6.4L14.3 27m2.4-11.5 9.7-2.5" fill="none" stroke="#fff" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const bnbIcon =
+    '<svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#f3ba2f"/><path fill="#30230b" d="m16 5 6 6-2.5 2.5L16 10l-3.5 3.5L10 11zm-8 8 3 3-3 3-3-3zm16 0 3 3-3 3-3-3zm-8-1 4 4-4 4-4-4zm-6 9 2.5-2.5L16 22l3.5-3.5L22 21l-6 6z"/></svg>';
+  const usdt = { symbol: 'USDT', name: 'Tether', icon: usdtIcon };
+
+  function currencyField(id, label, options) {
+    const identity = (opt) =>
+      `${opt.icon}<span class="currency-identity"><b>${opt.symbol}</b><small>${opt.name}</small></span>`;
+    const selected = options[0];
+    return `<div class="currency-field"><label class="field-label" id="${id}-label" for="${id}">${label}</label>
+      <button class="currency-trigger" type="button" id="${id}" aria-label="${label}: ${selected.symbol}, ${selected.name}" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list">${identity(selected)}</button>
+      <div class="currency-menu" id="${id}-list" role="listbox" aria-labelledby="${id}-label" hidden>
+        ${options.map((opt, index) => `<button type="button" class="currency-option" role="option" value="${opt.name}" aria-selected="${index === 0}" tabindex="-1">${identity(opt)}</button>`).join('')}
+      </div></div>`;
+  }
+
+  function bindCurrencyFields(container, signal, onSelect) {
+    for (const field of container.querySelectorAll('.currency-field')) {
+      const trigger = field.querySelector('.currency-trigger'),
+        menu = field.querySelector('.currency-menu');
+      const options = [...menu.querySelectorAll('.currency-option')];
+      function open() {
+        trigger.setAttribute('aria-expanded', 'true');
+        menu.hidden = false;
+        menu.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+      }
+      function close() {
+        trigger.setAttribute('aria-expanded', 'false');
+        menu.hidden = true;
+      }
+      trigger.addEventListener(
+        'click',
+        () => {
+          if (menu.hidden) open();
+          else close();
+        },
+        { signal },
+      );
+      for (const option of options) {
+        option.addEventListener(
+          'click',
+          () => {
+            for (const other of options) other.setAttribute('aria-selected', String(other === option));
+            trigger.innerHTML = option.innerHTML;
+            trigger.setAttribute(
+              'aria-label',
+              `${field.querySelector('label').textContent}: ${option.querySelector('b').textContent}, ${option.value}`,
+            );
+            onSelect(trigger.id, option.value);
+            close();
+            trigger.focus({ preventScroll: true });
+          },
+          { signal },
+        );
+      }
+      field.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape' && !menu.hidden) {
+            event.preventDefault();
+            close();
+            trigger.focus({ preventScroll: true });
+          } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (menu.hidden) open();
+            else {
+              const index = options.indexOf(field.ownerDocument.activeElement);
+              const step = event.key === 'ArrowDown' ? 1 : -1;
+              options[(index + step + options.length) % options.length].focus({ preventScroll: true });
+            }
+          }
+        },
+        { signal },
+      );
+      // В WebKit кнопка при нажатии может потерять фокус до click без relatedTarget.
+      function dismissOutside({ target }) {
+        if (menu.hidden || trigger.contains(target) || target === field.querySelector('label')) return;
+        if (!options.some((option) => option.contains(target))) close();
+      }
+      field.ownerDocument.addEventListener('pointerdown', dismissOutside, { capture: true, signal });
+      field.ownerDocument.addEventListener('focusin', dismissOutside, { signal });
+    }
+  }
+
+  function mountBalanceTicket(funds, signal) {
+    const edge = funds.querySelector('.mini-stub path');
+    const observer = new window.ResizeObserver(() => {
+      const { offsetWidth: w, offsetHeight: h } = funds;
+      if (!w || !h) return;
+      const count = Math.max(1, Math.round((w - 20) / 15));
+      const step = (w - 20) / count;
+      let path = `M1 20a19 19 0 0 1 19-19H${w - 20}a19 19 0 0 1 19 19V${h - 10}a9 9 0 0 0-9 9`;
+      for (let i = 0; i < count; i++) {
+        path += `H${w - 10 - step * (i + 0.5) + 3.1}a3.1 3.1 0 0 0-6.2 0`;
+      }
+      edge.setAttribute('d', path + 'H10a9 9 0 0 0-9-9Z');
+    });
+    observer.observe(funds);
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+  }
+
+  const networkInfo = {
+    BEP20: {
+      symbol: 'BNB Smart Chain',
+      icon: bnbIcon,
+      pattern: /^0x(?!0{40}$)[a-fA-F0-9]{40}$/,
+    },
+    TRC20: {
+      symbol: 'TRON',
+      icon: tronIcon,
+      pattern: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
+    },
+  };
+  const labels = {
+    processing: ['wait', 'В обработке'],
+    canceled: ['bad', 'Отменена'],
+    paid: ['good', 'Выплачено'],
+  };
+  const money = (n, currency = usdt.symbol) =>
+    `<span data-balance>${fmt(n)}</span> <small>${esc(currency)}</small>`;
+  const network = (code) => esc(code.replace(/20$/, '-20'));
+  const minimum = (value) => String(value / 1000).replace('.', ',');
+  let historyOrigin = 'withdraw';
+
+  function summary(wallet) {
+    return `<section class="mini-wallet-summary">
+      <div class="mini-wallet-available" style="--amount-digits:${String(wallet.available).length}">
+        <div><h2>Доступно к выводу</h2><strong>${money(wallet.available)}</strong></div>
+        <div class="mini-wallet-art"><img src="/assets/mini-wallet.webp" alt=""><span class="mini-glint" aria-hidden="true">✦</span></div>
+      </div>
+      <dl>
+        <div><dt>В холде</dt><dd>${money(wallet.hold)}</dd></div>
+        <div><dt>В обработке <span data-pending-count>${wallet.processing_count || ''}</span></dt><dd>${money(wallet.processing)}</dd></div>
+      </dl>
+    </section>`;
+  }
+
+  function link(element, route) {
+    element.addEventListener('click', (event) => {
+      event.preventDefault();
+      go(route);
+    });
+  }
+
+  async function profile(section, signal) {
+    const [user, wallet] = await Promise.all([api('getProfile'), api('getWallet')]);
+    if (signal.aborted) return;
+    const name = user.display_name || user.user_id;
+    section.innerHTML = `<h1 id="mini-profile-title">Кабинет</h1>
+      <div class="mini-person">
+        <span class="mini-portrait" aria-hidden="true"></span>
+        <div><h2 id="mini-name">${esc(name)}</h2><p id="mini-id">ID · ${esc(user.user_id)}</p></div>
+      </div>
+      <div class="mini-funds">
+        <svg class="mini-stub" aria-hidden="true"><path/></svg>
+        <a class="mini-funds-link" href="#withdraw" aria-label="Перейти к выводу"></a>
+        ${summary(wallet)}
+      </div>
+      <div class="mini-profile-links">
+        <a href="#sell-history"><span>${icons.box}</span>История продаж</a>
+        <a href="#withdraw-history"><span>${icons.wallet}</span>История выводов</a>
+      </div>`;
+    mountBalanceTicket(section.querySelector('.mini-funds'), signal);
+    for (const anchor of section.querySelectorAll('a')) link(anchor, anchor.hash.slice(1));
+  }
+
+  function costs(fee, total, label, currency) {
+    return `<dl class="withdrawal-costs wide">
+      <div><dt>Комиссия сети</dt><dd><span data-network-fee>${fmt(fee)}</span> <small>${esc(currency)}</small></dd></div>
+      <div><dt>${label}</dt><dd><span data-withdrawal-total>${total == null ? '—' : fmt(total)}</span> <small>${esc(currency)}</small></dd></div>
+    </dl>`;
+  }
+
+  function status(payout) {
+    const [tone, title] = labels[payout.status];
+    const path = payout.status === 'paid' ? 'm8 12 3 3 5-6' : 'm9 9 6 6m0-6-6 6';
+    const icon =
+      payout.status === 'processing'
+        ? icons.clock
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="${path}"/></svg>`;
+    return {
+      icon: `<span class="mini-record-icon ${tone}" aria-hidden="true">${icon}</span>`,
+      badge: `<span class="status ${tone}">${title}</span>`,
+    };
+  }
+
+  const locked = new Set();
+  const canceling = new Set();
+
+  function canCancel(payout) {
+    return (
+      payout.status === 'processing' &&
+      !locked.has(payout.withdrawal_id) &&
+      Date.parse(payout.cancel_until) > now()
+    );
+  }
+
+  function cancelButton(payout, compact = false) {
+    if (!canCancel(payout)) return '';
+    const clock = '<span data-countdown></span>';
+    return `<div class="payout-cancel${compact ? ' compact' : ''}" data-cancel-id="${esc(payout.withdrawal_id)}">
+      ${compact ? `<span>На отмену осталось ${clock}</span>` : ''}
+      <button type="button" data-cancel-withdrawal>${compact ? 'Отменить' : 'Отменить заявку ' + clock}</button>
+      <p class="notice error" role="alert" hidden></p>
+    </div>`;
+  }
+
+  // Кнопки в истории, деталях и квитанции относятся к одной заявке.
+  // Не запускаем вторую отмену, пока не получили результат первой.
+  function bindCancel(scope, payout, signal, update) {
+    const block = scope.querySelector('[data-cancel-id]');
+    if (!block) return;
+    const id = payout.withdrawal_id;
+    const button = block.querySelector('button');
+    const notice = block.querySelector('.notice');
+    const live = () => block.isConnected && !signal.aborted;
+    const pad = (number) => String(number).padStart(2, '0');
+
+    function tick() {
+      if (!live()) return;
+      button.disabled = canceling.has(id);
+      if (!canCancel(payout) && !button.disabled) {
+        update(payout, true);
+        return;
+      }
+      const left = Math.max(0, Math.ceil((Date.parse(payout.cancel_until) - now()) / 1000));
+      block.querySelector('[data-countdown]').textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
+      window.setTimeout(tick, 1000);
+    }
+    tick();
+
+    button.onclick = async () => {
+      if (canceling.has(id)) return;
+      if (!canCancel(payout)) return update(payout, true);
+      const params = { withdrawal_id: id };
+      canceling.add(id);
+      button.disabled = true;
+      notice.hidden = true;
+      try {
+        const canceled = await api('cancelWithdrawal', { params });
+        if (!signal.aborted) update(canceled, live());
+      } catch (problem) {
+        if (signal.aborted) return;
+        const code = problem.warn?.code || problem.error?.code;
+        // Пять минут отсчитывает сервер. При отказе сразу скрываем кнопку,
+        // затем запрашиваем актуальный статус, чтобы не показать ложный возврат.
+        if (['cancellation_expired', 'withdrawal_not_cancelable'].includes(code)) {
+          locked.add(id);
+          let current = payout;
+          try {
+            current = await api('getWithdrawal', { params });
+          } catch {
+            // Срок отмены уже истёк, даже если сеть оборвалась при обновлении.
+          }
+          if (!signal.aborted) update(current, live(), issueText(problem.warn));
+        } else if (live()) {
+          notice.textContent = problem.error
+            ? issueText(problem.error)
+            : 'Не удалось подтвердить отмену. Проверьте статус заявки.';
+          notice.hidden = false;
+        }
+      } finally {
+        canceling.delete(id);
+        if (live()) button.disabled = false;
+      }
+    };
+  }
+
+  // В истории лежит та же сущность, что и в ответе метода статуса.
+  // Показываем её сразу, не открывая промежуточного окна загрузки.
+  function details(payout, signal, refresh, warning = '') {
+    const { badge, icon } = status(payout);
+    const totalLabel = { processing: 'В резерве', canceled: 'Возвращено', paid: 'Списано с баланса' }[
+      payout.status
+    ];
+    const chain = network(payout.network);
+    let note = '';
+    if (canCancel(payout)) {
+      note = `<p class="payout-note">Отменить можно до <strong>${time(payout.cancel_until)} МСК</strong>. На баланс вернётся вся сумма вместе с комиссией.</p>`;
+    } else if (payout.status === 'canceled') {
+      note = `<p class="payout-refund"><strong>${fmt(payout.total)} ${esc(payout.currency)} вернулись на баланс.</strong><br>Комиссия не удержана.</p>`;
+    } else if (payout.status === 'processing') {
+      note =
+        '<p class="payout-note locked">Срок отмены истёк. После перевода здесь появится идентификатор транзакции.</p>';
+    }
+    const box = auxiliaryDialog('mini-withdrawal-details');
+    box.classList.add('mini-details');
+    const dialog = showDialog(
+      box,
+      `<header class="dialog-top">
+      <h2 id="mini-withdrawal-details-title">Детали вывода</h2>
+      <button class="icon-btn" data-close aria-label="Закрыть окно">×</button></header>
+      <div class="record-content">
+        <div class="mini-detail-summary">${icon}<div>
+          <strong>${money(payout.amount, payout.currency)}</strong>
+          <p>${esc(payout.currency)} · ${chain}</p></div>${badge}</div>
+        <time class="mini-detail-date">${stamp(payout.created_at)} МСК</time>
+        ${costs(payout.fee, payout.total, totalLabel, payout.currency)}
+        <dl class="payout-details">
+          <div><dt>ID вывода</dt><dd class="wallet-address payout-id">${esc(payout.withdrawal_id)}</dd></div>
+          <div><dt>Адрес кошелька · ${chain}</dt><dd class="wallet-address">${esc(payout.address)}</dd></div>
+          ${payout.paid_at ? `<div><dt>Выплачено</dt><dd>${stamp(payout.paid_at)} МСК</dd></div>` : ''}
+          ${payout.txid ? `<div><dt>TXID</dt><dd class="wallet-address">${esc(payout.txid)}</dd></div>` : ''}
+          ${payout.canceled_at ? `<div><dt>Отменено</dt><dd>${stamp(payout.canceled_at)} МСК</dd></div>` : ''}
+        </dl>
+        ${warning ? `<p class="payout-note locked" role="alert">${esc(warning)}</p>` : note}
+        ${cancelButton(payout)}
+      </div>`,
+    );
+    bindCancel(dialog, payout, signal, (updated, visible, message) => {
+      refresh(updated);
+      if (visible) details(updated, signal, refresh, message);
+    });
+    return dialog.querySelector('.record-content');
+  }
+
+  // Квитанция сохраняет шаги обработки и позволяет отменить только ту
+  // заявку, которую сервер только что вернул после создания или повтора.
+  function receipt(payout, signal, refresh, warning = '') {
+    const canceled = payout.status === 'canceled';
+    const paid = payout.status === 'paid';
+    const reserve = fmt(payout.total) + ' ' + esc(payout.currency);
+    const short = payout.address.slice(0, 4) + '…' + payout.address.slice(-4);
+    const cancel = cancelButton(payout);
+    const dialog = showDialog(
+      auxiliaryDialog('payout-dialog'),
+      `<section class="payout-panel payout-receipt">
+      <div class="dialog-inner">
+        <div class="dialog-top"><h2 id="payout-dialog-title" tabindex="-1">${canceled ? 'Заявка отменена' : 'Заявка на вывод принята'}</h2>
+          <button class="icon-btn" aria-label="Закрыть окно" data-close>×</button></div>
+        <p class="payout-receipt-summary"><strong>${fmt(payout.amount)} ${esc(payout.currency)} (${network(payout.network)})</strong>
+          <span class="wallet-address">${esc(short)}</span></p>
+        ${
+          canceled
+            ? `<p class="payout-refund">${reserve} вернулись на баланс. Комиссия не удержана.</p>`
+            : `<ol class="payout-steps">
+            <li><span class="payout-marker done" aria-hidden="true">✓</span><strong>Зарезервировано ${reserve}</strong></li>
+            <li${paid ? '' : ' aria-current="step"'}><span class="payout-marker ${paid ? 'done' : 'current'}" aria-hidden="true">${paid ? '✓' : ''}</span>
+              <div><strong>${paid ? 'Заявка обработана' : 'Заявка в обработке'}</strong>
+              ${paid ? '' : cancel ? '<p>При отмене вернём всю сумму, включая комиссию.</p>' : '<p>Готовим перевод на ваш кошелёк.</p>'}</div></li>
+            <li><span class="payout-marker ${paid ? 'done' : 'later'}" aria-hidden="true">${paid ? '✓' : ''}</span>
+              <div><strong>${paid ? 'Выплачено' : 'Выплата'}</strong><p>${paid ? 'TXID перевода доступен в истории.' : 'После перевода в истории появится TXID.'}</p></div></li>
+          </ol>${cancel}`
+        }
+        ${warning ? `<p class="payout-note locked" role="alert">${esc(warning)}</p>` : ''}
+      </div>
+      <footer><button class="btn" type="button" data-view-history>К истории выводов <span aria-hidden="true">→</span></button>
+        <button class="btn primary" type="button" data-close>Готово</button></footer>
+    </section>`,
+    );
+    dialog.querySelector('[data-view-history]').onclick = () => go('withdraw-history');
+    dialog.querySelector('h2').focus({ preventScroll: true });
+    bindCancel(dialog, payout, signal, (updated, visible, message) => {
+      if (visible) receipt(updated, signal, refresh, message);
+      if (updated.status !== payout.status) void refresh();
+    });
+  }
+
+  async function history(section, signal) {
+    const [wallet, first] = await Promise.all([api('getWallet'), historyPage('listWithdrawals')]);
+    if (signal.aborted) return;
+    section.innerHTML = `<section id="withdrawal-history" class="mini-history" aria-label="История выводов">
+      <header class="mini-history-head">
+        <a href="#${historyOrigin}" data-mini-back aria-label="Назад">${icons.back}</a>
+        <h1>История выводов</h1>
+      </header>
+      <div class="mini-wallet-paid">Выведено за всё время <strong>${money(wallet.paid)}</strong></div>
+      <div class="mini-record-list" data-withdrawals></div>
+      <button class="btn" type="button" data-load-more hidden>Показать ещё</button>
+    </section>`;
+    link(section.querySelector('[data-mini-back]'), historyOrigin);
+    bindHistory({
+      section,
+      signal,
+      operation: 'listWithdrawals',
+      first,
+      createdAt: (payout) => payout.created_at,
+      empty: 'Здесь появятся ваши заявки на вывод и их статусы.',
+      display,
+    });
+
+    function display(record, payout) {
+      record.dataset.withdrawal = payout.withdrawal_id;
+      const { badge, icon } = status(payout);
+      const short = payout.address.slice(0, 5) + '…' + payout.address.slice(-4);
+      record.innerHTML = `<div class="mini-record-card">
+        <button type="button" class="mini-record-open" aria-haspopup="dialog">
+          ${icon}<span class="mini-record-title">${esc(payout.currency)} · ${network(payout.network)}</span>
+          <time class="mini-record-sub">${time(payout.created_at)} · ${esc(short)}</time>
+          <span class="mini-record-money">${money(payout.amount, payout.currency)}</span>${badge}
+        </button>${cancelButton(payout, true)}
+      </div>`;
+      const refresh = (updated) => {
+        if (record.isConnected && !signal.aborted) display(record, updated);
+      };
+      bindCancel(record, payout, signal, (updated, visible, warning) => {
+        refresh(updated);
+        if (warning && visible) {
+          const note = document.createElement('p');
+          note.className = 'payout-note locked';
+          note.role = 'alert';
+          note.textContent = warning;
+          record.append(note);
+        }
+      });
+      record.querySelector('.mini-record-open').onclick = async () => {
+        if (canceling.has(payout.withdrawal_id)) return;
+        const content = details(payout, signal, refresh);
+        try {
+          const updated = await api('getWithdrawal', { params: { withdrawal_id: payout.withdrawal_id } });
+          // Запоздалый GET не должен заново открыть закрытое окно или
+          // перезаписать результат отмены, которую уже подтвердил сервер.
+          if (signal.aborted || !content.isConnected || canceling.has(payout.withdrawal_id)) return;
+          if (JSON.stringify(payout) !== JSON.stringify(updated)) {
+            refresh(updated);
+            details(updated, signal, refresh);
+          }
+        } catch (error) {
+          if (content.isConnected && !signal.aborted) showWarn(error);
+        }
+      };
+    }
+  }
+
+  function readAmount(value) {
+    const parts = /^(\d+)(?:[.,](\d{0,3}))?$/.exec(value.trim());
+    if (!parts) return null;
+    const number = Number(parts[1] + (parts[2] || '').padEnd(3, '0'));
+    return Number.isSafeInteger(number) ? number : null;
+  }
+
+  // При потере ответа повторяем ту же команду с тем же ключом. Новый ключ
+  // нужен при изменении суммы, сети, валюты или адреса кошелька.
+  const submitWithdrawal = createIdempotentAction(api, 'createWithdrawal');
+  function review(body, method, signal, refresh, reject) {
+    const { currency, network: chain, fee } = method;
+    const total = withdrawalTotal(body.amount, fee);
+    const dialog = showDialog(
+      auxiliaryDialog('payout-dialog'),
+      `<section class="payout-panel"><div class="dialog-inner">
+      <div class="dialog-top"><h2 id="payout-dialog-title">Проверить вывод</h2>
+        <button class="icon-btn" data-close aria-label="Закрыть окно">×</button></div>
+      <div class="timer"><span>Вы получите</span><b>${fmt(body.amount)} ${esc(currency)}</b></div>
+      ${costs(fee, total, 'Спишется с баланса', currency)}
+      <span class="field-label">${esc(currency)} (${network(chain)})</span><p class="wallet-address">${esc(body.address)}</p>
+      <p class="dialog-lead">Заявку можно отменить в течение <strong>5 минут</strong>. Вся сумма вместе с комиссией вернётся на баланс.</p>
+      <p class="notice error" role="alert" hidden></p>
+      </div><footer><button class="btn" data-close>Назад</button>
+        <button class="btn primary" data-send>Подтвердить вывод</button></footer></section>`,
+    );
+
+    const send = dialog.querySelector('[data-send]');
+    const alert = dialog.querySelector('.notice');
+    send.onclick = async () => {
+      if (send.disabled) return;
+      const controls = dialog.querySelectorAll('button');
+      for (const button of controls) button.disabled = true;
+      const dismiss = dialog.oncancel;
+      dialog.oncancel = (event) => event.preventDefault();
+      send.textContent = 'Отправляем…';
+      alert.hidden = true;
+      try {
+        const payout = await submitWithdrawal(body);
+        if (signal.aborted || !send.isConnected) return;
+        receipt(payout, signal, refresh);
+        void refresh();
+      } catch (problem) {
+        if (signal.aborted || !send.isConnected) return;
+        if (problem.warn) {
+          closeModal();
+          reject(problem.warn);
+          return;
+        }
+        // При сетевом сбое не выдаём новую квитанцию и не теряем ключ.
+        alert.textContent = problem.error
+          ? issueText(problem.error)
+          : 'Не удалось получить ответ. Проверьте историю выводов.';
+        alert.hidden = false;
+      } finally {
+        if (send.isConnected) {
+          dialog.oncancel = dismiss;
+          send.textContent = 'Подтвердить вывод';
+          for (const button of controls) button.disabled = false;
+        }
+      }
+    };
+  }
+
+  async function withdraw(section, signal) {
+    let [wallet, { methods }] = await Promise.all([api('getWallet'), api('getWithdrawalMethods')]);
+    if (signal.aborted) return;
+    // Сначала выбираем валюту, затем используем только её сети и комиссии.
+    const currency = methods.find((method) => method.currency === usdt.symbol);
+    const options = (currency?.networks ?? [])
+      .filter((method) => Object.hasOwn(networkInfo, method.network))
+      .map((method) => ({
+        ...networkInfo[method.network],
+        ...method,
+        currency: currency.currency,
+        name: method.network,
+      }));
+    if (!options.length) {
+      section.innerHTML =
+        '<header class="mini-wallet-top"><h1>Вывести</h1><a class="mini-history-link" href="#withdraw-history">' +
+        icons.clock +
+        'История</a></header>' +
+        '<p class="mini-history-empty">Сейчас нет доступных сетей для вывода.</p>';
+      link(section.querySelector('.mini-history-link'), 'withdraw-history');
+      return;
+    }
+    let selected = options[0],
+      useAll = false;
+    section.innerHTML = `<div class="mini-wallet-main">
+      <header class="mini-wallet-top"><h1>Вывести</h1>
+        <a class="mini-history-link" href="#withdraw-history" aria-label="История выводов">${icons.clock}История</a>
+      </header>
+      <div class="mini-wallet-ticket">
+        ${summary(wallet)}
+        <section class="surface wallet-request">
+          <div class="section-head"><h2>Новая заявка</h2></div>
+          <form class="wallet-form" novalidate>
+            ${currencyField('payout-currency', 'Валюта', [usdt])}
+            ${currencyField('payout-network', 'Сеть', options)}
+            <div class="wide">
+              <div class="demo-address-line">
+                <label class="field-label" for="payout-address">Адрес кошелька</label>
+                ${addressAction ? `<button type="button" data-address-action>${esc(addressAction.label)}</button>` : ''}
+              </div>
+              <input id="payout-address" name="address" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="64" required aria-describedby="payout-address-hint">
+              <p id="payout-address-hint" class="wallet-field-hint" aria-live="polite"></p>
+            </div>
+            <div class="wide">
+              <label class="field-label" for="payout-amount">К получению в ${esc(selected.currency)}</label>
+              <div class="amount-row">
+                <input id="payout-amount" name="amount" inputmode="decimal" autocomplete="off" required aria-describedby="payout-amount-hint">
+                <button type="button" class="btn" data-all>Всё</button>
+              </div>
+              <p id="payout-amount-hint" class="wallet-field-hint" aria-live="polite"></p>
+            </div>
+            ${costs(selected.fee, null, 'Спишется с баланса', selected.currency)}
+            <div class="wide wallet-action"><p class="help" data-request-status role="status"></p><button class="btn primary" type="submit" disabled>Вывести</button></div>
+          </form>
+        </section>
+      </div>
+    </div>`;
+    link(section.querySelector('.mini-history-link'), 'withdraw-history');
+    const form = section.querySelector('form');
+    const address = form.elements.address,
+      amount = form.elements.amount;
+    const all = form.querySelector('[data-all]'),
+      submit = form.querySelector('[type=submit]');
+    const addressHint = form.querySelector('#payout-address-hint'),
+      amountHint = form.querySelector('#payout-amount-hint');
+    const max = () => Math.max(0, wallet.available - selected.fee);
+    const feedback = form.querySelector('[data-request-status]');
+    let loading = false;
+    let revision = 0;
+    let warning = null;
+
+    function validate() {
+      const value = readAmount(amount.value);
+      const validAddress = selected.pattern.test(address.value.trim());
+      addressHint.textContent =
+        address.value && !validAddress ? `Введите полный адрес ${selected.network}` : '';
+      amountHint.textContent = !amount.value
+        ? ''
+        : value == null
+          ? 'Введите сумму до трёх знаков после запятой'
+          : value < selected.min_amount
+            ? `Минимальная сумма — ${minimum(selected.min_amount)} ${selected.currency}`
+            : value > max()
+              ? 'Недостаточно средств с учётом комиссии'
+              : '';
+      if (warning?.code === 'invalid_address') addressHint.textContent = issueText(warning);
+      if (['below_minimum', 'insufficient_balance'].includes(warning?.code))
+        amountHint.textContent = issueText(warning);
+      const total = withdrawalTotal(value, selected.fee);
+      form.querySelector('[data-withdrawal-total]').textContent = total === null ? '—' : fmt(total);
+      address.ariaInvalid = String(!!addressHint.textContent);
+      amount.ariaInvalid = String(!!amountHint.textContent);
+      all.disabled = loading || max() < selected.min_amount;
+      submit.disabled =
+        loading ||
+        !validAddress ||
+        total === null ||
+        !!addressHint.textContent ||
+        !!amountHint.textContent ||
+        !!warning;
+    }
+
+    function updateMethod() {
+      address.placeholder = `Ваш кошелёк ${selected.symbol}`;
+      amount.placeholder = `от ${minimum(selected.min_amount)} ${selected.currency}`;
+      form.querySelector('[data-network-fee]').textContent = fmt(selected.fee);
+      if (useAll) amount.value = fmt(max()).replace(/\s/g, '');
+      validate();
+    }
+
+    bindCurrencyFields(form, signal, (id, name) => {
+      if (id !== 'payout-network' || selected.name === name) return;
+      selected = options.find((option) => option.name === name);
+      warning = null;
+      address.value = '';
+      updateMethod();
+    });
+    if (addressAction) {
+      form.querySelector('[data-address-action]').onclick = () => {
+        address.value = addressAction.run(selected.network);
+        warning = null;
+        validate();
+      };
+    }
+    all.onclick = () => {
+      warning = null;
+      useAll = true;
+      updateMethod();
+      amount.focus();
+    };
+    form.oninput = (event) => {
+      warning = null;
+      if (event.target === amount) useAll = false;
+      validate();
+    };
+    // Операция уже выполнена. Даже если обновление баланса не удалось,
+    // не предлагаем отправить ту же заявку ещё раз.
+    async function refresh(clear = true) {
+      const turn = ++revision;
+      loading = true;
+      if (clear) {
+        amount.value = '';
+        useAll = false;
+        warning = null;
+      }
+      validate();
+      try {
+        const current = await api('getWallet');
+        if (signal.aborted || revision !== turn) return;
+        wallet = current;
+        loading = false;
+        feedback.replaceChildren();
+        section.querySelector('.mini-wallet-summary').outerHTML = summary(wallet);
+        updateMethod();
+      } catch {
+        if (signal.aborted || revision !== turn) return;
+        feedback.innerHTML =
+          'Не удалось обновить баланс. <button type="button" class="demo-reload">Повторить</button>';
+        feedback.querySelector('button').onclick = () => refresh(false);
+      }
+    }
+
+    // Возвращаем пользователя прямо к полю, которое требует исправления.
+    function reject(problem) {
+      warning = problem;
+      if (problem.code === 'invalid_network') {
+        feedback.innerHTML =
+          'Сеть недоступна. <button type="button" class="demo-reload">Обновить сети</button>';
+        feedback.querySelector('button').onclick = () => go('withdraw');
+        form.querySelector('#payout-network').focus();
+      } else {
+        if (problem.code === 'below_minimum') selected.min_amount = problem.details.minimum;
+        if (problem.code === 'insufficient_balance') {
+          useAll = false;
+          void refresh(false);
+        }
+        (problem.code === 'invalid_address' ? address : amount).focus();
+      }
+      validate();
+    }
+
+    // В изолированном iframe браузер может запретить событие submit.
+    // Обрабатываем и кнопку, и Enter без перехода на URL с адресом кошелька.
+    function showReview(event) {
+      event.preventDefault();
+      validate();
+      if (submit.disabled) return;
+      const body = withdrawalRequest(selected, address.value, readAmount(amount.value));
+      review(body, selected, signal, refresh, reject);
+    }
+    form.onsubmit = showReview;
+    submit.onclick = showReview;
+    updateMethod();
+  }
+
+  return async function renderWallet(route, root, signal) {
+    const section = document.createElement('section');
+    const profileView = route === 'profile';
+    const historyView = route === 'withdraw-history';
+    section.id = profileView ? 'mini-profile' : 'withdraw-page';
+    if (historyView) section.setAttribute('data-mini-history', '');
+    else historyOrigin = route;
+    if (!profileView) section.innerHTML = '<div id="wallet"></div>';
+    root.replaceChildren(section);
+
+    if (profileView) return profile(section, signal);
+    return (historyView ? history : withdraw)(section.firstElementChild, signal);
+  };
+}

@@ -1,0 +1,142 @@
+#withdraw-page {min-height:0; padding:0; background:none}
+#wallet {display:block; padding:0 var(--mini-gutter) 10px}
+#withdraw-page[data-mini-history] .mini-wallet-main,
+#withdraw-page:not([data-mini-history]) #withdrawal-history {display:none}
+.mini-wallet-top {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:0 0 5px;
+}
+.mini-wallet-ticket {
+  border:1.75px solid var(--ink); border-radius:19px; box-shadow:1px 3px var(--ink);
+}
+.mini-wallet-summary {position:relative; padding:11px 15px 15px}
+.mini-wallet-ticket .mini-wallet-summary {
+  background:#cbb3f4; border-radius:17px 17px 0 0; border-bottom:1.5px dashed #84718c;
+}
+.mini-wallet-available {
+  display:grid; grid-template-columns:minmax(0,63fr) minmax(0,37fr); align-items:center;
+}
+.mini-wallet-available h2 {font-size:14px; letter-spacing:-.02em; font-weight:570; line-height:1.25}
+.mini-wallet-available strong {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 5px; margin-top:4px; container-type:inline-size;
+  font-size:clamp(29px,9.3cqw,41px); font-weight:815; font-style:italic; letter-spacing:-.055em; line-height:1.05;
+  overflow-wrap:anywhere;
+}
+.mini-wallet-available [data-balance] {
+  /* Reserve the USDT label before fitting the digits to the remaining width. */
+  font-size:clamp(16px,calc((100cqw - 44px) * 1.49 / var(--amount-digits, 6)),1em);
+}
+.mini-wallet-available small {font-size:14px; font-weight:730; font-style:normal; letter-spacing:-.02em}
+.mini-wallet-art {position:relative; height:clamp(57px,calc(var(--mini-space) - 584px),83px)}
+.mini-wallet-art img {width:100%; height:100%; object-fit:contain}
+.mini-wallet-art .mini-glint {color:var(--sun); top:3%; right:2%; font-size:18px}
+.mini-wallet-summary dl {
+  display:grid; gap:8px; margin:7px 0 0; padding-top:10px;
+  border-top:1.5px dashed #84718c; line-height:1.15;
+}
+.mini-wallet-summary dl > div {min-height:17px}
+.mini-wallet-summary dl > div,.mini-wallet-paid {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;
+  gap:2px 6px; font-size:13px; font-weight:500;
+}
+.mini-wallet-summary dd,.mini-wallet-paid strong {
+  margin:0 0 0 auto; font-size:14px; font-weight:740; letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+.mini-wallet-summary dd small,.mini-wallet-paid small {font-size:11px; font-weight:660}
+.mini-wallet-summary [data-pending-count]:not(:empty) {
+  display:inline-block; padding:2px 5px; margin-left:3px; border-radius:12px;
+  background:#fffaf0a0; font-weight:620; font-size:11px;
+}
+
+/* Keep the compact balance local to the withdrawal ticket. The profile
+   also uses the summary markup. */
+#wallet .mini-wallet-summary {padding-block:8px 11px}
+#wallet .mini-wallet-art {height:64px}
+#wallet .mini-wallet-available strong {font-size:clamp(29px,9cqw,38px); margin-top:1px}
+#wallet .mini-wallet-summary dl {margin-top:5px; padding-top:7px; gap:5px}
+#wallet .wallet-request {
+  margin:0; padding:11px 15px 12px;
+  border:0; border-radius:0 0 17px 17px;
+  box-shadow:none; background:var(--mint);
+}
+#wallet .wallet-request .section-head {margin-bottom:14px}
+#wallet .wallet-request h2 {font-size:clamp(19px,5.2vw,22px); font-weight:770; line-height:1.15; letter-spacing:-.042em}
+#wallet .wallet-form {
+  --wallet-row-gap:9px;
+  grid-template-columns:minmax(0,41fr) minmax(0,59fr);
+  column-gap:9px;
+}
+#wallet .wallet-form .field-label {margin-bottom:3px; font-weight:630; line-height:17px}
+#wallet .wide {min-width:0}
+#wallet .currency-trigger,#wallet .currency-option {
+  gap:7px; padding:3px 10px; min-height:44px;
+}
+#wallet .currency-trigger {background:var(--field)}
+#wallet .currency-trigger::after,#wallet .currency-option::after {flex:none}
+#wallet .currency-field svg {width:24px; height:24px}
+#wallet .currency-identity {min-width:0; gap:3px}
+#wallet #payout-network-list {left:auto; min-width:min(182px,75vw); width:100%}
+#wallet .wallet-form input,#wallet .wallet-form [data-all],#wallet .wallet-action .btn {min-height:44px; padding-block:8px}
+#wallet .wallet-form input {border-radius:12px; font-size:16px; letter-spacing:-.012em}
+#wallet .wallet-form input::placeholder {font-size:14px; font-weight:410}
+#wallet #payout-address {
+  padding-left:37px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366596a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='14' rx='3'/%3E%3Cpath d='m5 6 12-3v3m4 5h-5a2 2 0 1 0 0 4h5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-size:17px; background-position:12px center;
+}
+#wallet #payout-amount {font-weight:590; font-variant-numeric:tabular-nums}
+#wallet .wallet-form [data-all] {min-width:68px; border-width:1.5px; font-weight:660}
+#wallet .wallet-form [data-all]:enabled {background:var(--paper)}
+#wallet .wallet-field-hint {min-block-size:14px; line-height:14px}
+/* Disabled guest fields cannot trigger validation. Leave space for the sign-in hint instead. */
+#wallet .wallet-form:has(.wallet-login) .wallet-field-hint {min-block-size:8px}
+#wallet .wallet-action .help {line-height:1.2; margin-bottom:5px}
+#wallet .wallet-action .btn {
+  width:100%; gap:9px; border-radius:13px;
+  font-size:16px; font-weight:670; box-shadow:none;
+}
+#wallet .wallet-action button[type=submit]::after {
+  content:""; width:21px; height:21px; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h17m-6-6 6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+html.mini-layout #payout-dialog {height:fit-content}
+#payout-dialog .payout-panel {height:auto; max-height:calc(var(--mini-room) - 30px)}
+#payout-dialog .dialog-inner {padding-block:18px 13px}
+
+#wallet #withdrawal-history {padding-top:var(--mini-heading-top); border:0; border-radius:0; background:none; box-shadow:none}
+#wallet #withdrawal-history [data-withdrawals]:not(:empty) {padding:0 0 16px}
+#wallet #withdrawal-history > .notice {margin-inline:0}
+.mini-wallet-paid {
+  padding:11px 13px; margin-bottom:16px;
+  background:#e9def7; border-radius:12px;
+}
+@media (max-width:380px) {
+  #wallet .wallet-request {padding-inline:11px}
+  .mini-wallet-summary {padding-inline:11px}
+  .mini-wallet-available small {font-size:12px}
+  .mini-wallet-summary dl > div,.mini-wallet-paid {font-size:12px}
+  #wallet .currency-trigger,#wallet .currency-option {gap:5px; padding-inline:6px}
+  #wallet .currency-field svg {width:20px; height:20px}
+  #wallet #payout-network b {font-size:10px}
+  #wallet #payout-address {padding-inline:32px 8px; background-position:9px center}
+  #wallet #payout-address::placeholder {font-size:clamp(12px,3.7vw,14px)}
+}
+@media (max-width:340px) {
+  #wallet .wallet-field-hint {font-size:11px}
+  #wallet #payout-currency-list {min-width:134px}
+  .mini-wallet-available h2 {font-size:12px}
+  .mini-wallet-available strong {font-size:27px}
+}
+@media (max-width:315px) {
+  #wallet #payout-address {padding-left:8px; background-image:none}
+  #wallet #payout-network b,#wallet #payout-currency small {display:none}
+}
+
+@media (max-height:640px) {
+  .mini-wallet-summary dl {gap:5px; padding-top:7px}
+  #wallet .mini-wallet-art {height:57px}
+  #wallet .wallet-request {padding-block:10px}
+  #wallet .wallet-request .section-head {margin-bottom:7px}
+}

@@ -1,0 +1,392 @@
+/* The system inset can come from both WebKit and Telegram. Count it once,
+   then allow for Telegram's own controls inside the system safe area. */
+html.mini-layout {
+  --mini-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+  --mini-right: calc(max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) + var(--tg-content-safe-area-inset-right, 0px));
+  --mini-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px));
+  --mini-left: calc(max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px));
+  --mini-screen: min(100dvh, var(--tg-viewport-stable-height, 100dvh));
+  --mini-visible: min(100dvh, var(--mini-screen), var(--tg-viewport-height, 100dvh), var(--mini-visual-height, 100dvh));
+  --mini-room: calc(var(--mini-visible) - var(--mini-top) - var(--mini-bottom));
+  --mini-space: calc(var(--mini-screen) - var(--mini-top) - var(--mini-bottom));
+  --mini-nav-height: calc(clamp(58px, var(--mini-space) * .094, 68px) + var(--mini-bottom));
+  --mini-heading-top: 7px;
+  scroll-padding-block: var(--mini-top) var(--mini-nav-height);
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
+html.mini-layout body {min-height:var(--mini-visible); min-width:0}
+html.mini-layout {-webkit-tap-highlight-color:transparent}
+html.mini-layout :is(h1,h2,h3,[tabindex="-1"],dialog):focus,
+html.mini-layout:not([data-keyboard]) :focus,
+html.mini-layout:not([data-keyboard]) .check-all:has(:focus) {outline:none !important}
+html.mini-layout:not([data-keyboard]) :is(input:not([type=checkbox]),textarea):focus {border-color:#765b98}
+html.mini-layout :is(button,summary,.mini-nav a) {-webkit-user-select:none; user-select:none}
+
+/* Authentication owns the viewport until the launch screen is removed. */
+html.mini-layout #mini-launch ~ * {display:none}
+html.mini-layout #mini-launch {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  min-height:var(--mini-visible); text-align:center;
+  padding:calc(var(--mini-top) + 24px) calc(var(--mini-right) + 20px)
+    calc(var(--mini-bottom) + 24px) calc(var(--mini-left) + 20px);
+  background:linear-gradient(180deg,#fffaf0a6,var(--paper) 38%,var(--paper) 62%,#fffaf0a6),
+    url("/assets/hero-case-pattern.svg") center/144px repeat,var(--paper);
+}
+html.mini-layout #mini-launch h1 {font-size:clamp(38px,11vw,52px); font-style:italic; letter-spacing:-.072em}
+html.mini-layout #mini-launch p {max-width:34ch; color:var(--muted); overflow-wrap:anywhere}
+html.mini-layout #mini-launch p:empty {display:none}
+html.mini-layout #mini-launch .btn {margin-top:6px; min-width:154px}
+@media (prefers-reduced-motion:no-preference) {
+  html.mini-layout #mini-launch:has(button[hidden]) img {animation:creation-turn 2.45s ease-in-out infinite}
+}
+
+/* Modal dialogs live in the top layer, outside the padded page. When the
+   keyboard moves the visual viewport, center them in the part still visible. */
+html.mini-layout dialog,
+html.mini-layout #account-picker,
+html.mini-layout #payout-dialog {
+  inset:calc(var(--mini-top) + var(--mini-visual-top, 0px)) var(--mini-right)
+    calc(100dvh - var(--mini-visible) - var(--mini-visual-top, 0px) + var(--mini-bottom)) var(--mini-left);
+  max-width:calc(100% - var(--mini-left) - var(--mini-right) - 24px);
+  max-height:calc(var(--mini-room) - 24px);
+  scroll-padding-block:12px;
+}
+html.mini-layout .dialog-top > :first-child {min-width:0; overflow-wrap:anywhere}
+html.mini-layout :is(#mini-minimum,#mini-error,#sale-login) {
+  width:min(390px,calc(100% - var(--mini-left) - var(--mini-right) - 32px));
+  border-radius:21px;
+}
+html.mini-layout .payout-panel .dialog-top {padding-right:36px}
+.account-limit .dialog-top {container-type:inline-size; align-items:center; min-height:38px; padding-right:44px}
+.account-limit h2 {font-size:clamp(14px,6.6cqi,23px)}
+html.mini-layout .icon-btn,
+html.mini-layout #account-picker .icon-btn {width:38px; height:38px}
+html.mini-layout :is(.btn,.sell-action) {min-height:44px}
+html.mini-layout :is(.link-toggle,.check-all,.inventory-export,.btn.small) {min-height:36px}
+html.mini-layout .trade-privacy-link {display:inline-flex; align-items:center; gap:4px; min-height:32px}
+html.mini-layout :is(input,textarea,select),
+html.mini-layout #sale :is(.trade-field textarea,.stepper input,.inventory-search input) {
+  font-size:16px;
+  scroll-margin-block:clamp(12px,calc(var(--mini-room) * .12),64px);
+}
+html.mini-layout #sale .trade-field textarea {max-height:clamp(64px,calc(var(--mini-room) * .35),175px)}
+
+/* Reserve space for both actions on short screens. A keyboard can leave
+   less room than two rows, so allow scrolling to continue in the dialog. */
+html.mini-layout [data-recent-accounts] {
+  max-height:clamp(112px,min(calc(var(--mini-room) * .38),calc(var(--mini-room) - 390px)),350px);
+  overscroll-behavior-y:auto;
+}
+html.mini-layout .picker-actions {flex-wrap:wrap}
+html.mini-layout .picker-actions .btn {padding-inline:12px}
+html.mini-layout .picker-row > span:last-child {grid-template-columns:minmax(0,1fr)}
+#account-picker .picker-heading {margin-bottom:0; padding-inline:3px}
+
+@media (max-width:480px) {
+  #account-picker .dialog-inner {grid-template-columns:minmax(0,1fr); gap:12px; padding:14px}
+  .picker-actions {display:grid; grid-template-columns:minmax(0,1fr) auto}
+  .picker-actions .btn {padding:8px 10px; font-size:13px}
+  .picker-heading {gap:6px}
+  .picker-heading h3 {font-size:15px}
+  .dialog-inner:not(.quote-review) {padding:16px}
+  .support-contact {max-width:100%; padding-inline:12px}
+  .cooperation-contact {gap:7px; padding-inline:10px}
+}
+
+#content,.mini-nav {
+  width:min(520px,calc(100% - var(--mini-left) - var(--mini-right)));
+  margin-inline:auto;
+}
+#content {
+  --mini-gutter:16px;
+  position:relative; left:calc((var(--mini-left) - var(--mini-right)) / 2);
+  padding-block:var(--mini-top) var(--mini-nav-height);
+  container-type:inline-size;
+}
+#global-notice {margin:12px 16px}
+#content > #open-deals:not([hidden]) {gap:5px; margin:0; padding:5px 14px}
+#open-deals .open-deal {
+  position:relative; display:flex; align-items:center; gap:8px; min-width:0; min-height:40px;
+  padding:6px 12px; border:1.5px solid var(--ink); border-radius:13px;
+  font-size:13px; font-weight:610; line-height:1.25;
+}
+#open-deals .open-deal-title {font-size:inherit; font-weight:inherit}
+#open-deals .open-deal-title > span {display:inline}
+#open-deals .open-deal-clock {margin-left:auto; font-size:14px; padding:4px 7px}
+#open-deals .deal-resume {
+  position:absolute; inset:0; width:100%; min-height:0; border-radius:inherit;
+  background:none; color:transparent; border:0; box-shadow:none; transform:none;
+}
+#open-deals .open-deal::after {
+  content:""; flex:none; width:7px; height:7px; border:solid currentColor; border-width:1.7px 1.7px 0 0;
+  transform:rotate(45deg);
+}
+.mini-nav {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:fixed; z-index:12;
+  inset:auto var(--mini-right) calc(100dvh - var(--mini-visible) - var(--mini-visual-top, 0px)) var(--mini-left);
+  height:var(--mini-nav-height); padding:3px 6px calc(3px + var(--mini-bottom));
+  background:var(--paper); border-top:1.75px solid var(--ink);
+}
+.mini-nav a {
+  display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center;
+  font-size:12px; line-height:1.2; font-weight:520; color:var(--muted);
+}
+.mini-nav span {display:grid; place-items:center; height:31px; width:50px; border-radius:17px}
+.mini-nav a[aria-current] {font-weight:720; color:var(--ink)}
+.mini-nav a[aria-current] span {background:var(--mint); box-shadow:0 1.5px var(--ink); border:1.5px solid var(--ink)}
+.mini-nav a:active span {background:var(--hover)}
+:is(.mini-nav,#mini-profile,.mini-market) svg {
+  width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+@container (max-width:370px) {
+  #content > :is(#sell-page,#history,#withdraw-page,#mini-profile,#mini-referral) {--mini-gutter:12px}
+}
+#sell-page[data-selection] :is(.mini-home-title,.mini-hero,.mini-market,.mini-promises) {display:none}
+.mini-history-link {display:flex; flex:none; align-items:center; gap:5px; min-height:44px; font-size:13px; font-weight:630}
+@container (max-width:300px) {
+  .mini-history-link {font-size:11px; gap:3px}
+}
+:is(.mini-home-title,#sale .selection-title h1,.mini-wallet-top h1,#mini-profile-title) {
+  display:flex; align-items:center; gap:8px; min-height:44px;
+  font-size:clamp(20px,7cqw,28px); font-weight:780; line-height:1.1; letter-spacing:-.04em;
+}
+:is(.mini-home-title,#sale .selection-title h1,.mini-wallet-top h1,#mini-profile-title)::before {
+  content:""; flex:none; width:1.05em; height:1.05em;
+  background:url("/assets/brand-star.svg") center/contain no-repeat;
+}
+.mini-home-title {margin:0 var(--mini-gutter) 5px}
+.mini-home-ticket {margin-inline:var(--mini-gutter)}
+#sell-page:not([data-selection]) .mini-home-ticket {
+  border:1.75px solid var(--ink); border-radius:19px; box-shadow:1px 3px var(--ink);
+}
+.mini-hero {
+  display:flex; flex-direction:column; justify-content:center; gap:3px; position:relative;
+  min-height:92px; padding-left:15px; background:#cbb3f4;
+  border-radius:17px 17px 0 0; border-bottom:1.5px dashed #84718c;
+  font-size:clamp(13px,3.55cqw,15px); line-height:1.1; font-weight:680; letter-spacing:-.025em;
+}
+:is(.mini-hero,.mini-wallet-ticket .mini-wallet-summary)::before,
+:is(.mini-hero,.mini-wallet-ticket .mini-wallet-summary)::after {
+  content:""; position:absolute; z-index:2; bottom:-11px; width:12px; height:21px;
+  background:var(--paper); border:1.75px solid var(--ink); pointer-events:none;
+}
+:is(.mini-hero,.mini-wallet-ticket .mini-wallet-summary)::before {left:-2px; border-left:0; border-radius:0 12px 12px 0}
+:is(.mini-hero,.mini-wallet-ticket .mini-wallet-summary)::after {right:-3px; border-right:0; border-radius:12px 0 0 12px}
+.mini-hero img {position:absolute; width:36%; height:calc(100% - 10px); object-fit:contain; top:5px; right:9%}
+.mini-glint {
+  position:absolute; right:5%; top:16%; color:var(--paper); font:normal 19px/1 Georgia,serif;
+  -webkit-text-stroke:1px var(--ink);
+}
+.mini-hero #rate {
+  font-size:clamp(35px,11.3cqw,50px); font-weight:865; font-style:italic; line-height:1; letter-spacing:-.055em;
+}
+.mini-market {margin:15px var(--mini-gutter) 0}
+.mini-market-title {display:flex; align-items:center; gap:clamp(7px,2.4cqw,12px); margin-bottom:5px}
+.mini-market-title h2 {font-size:clamp(19px,5.4cqw,22px); font-weight:770}
+.mini-market .price-download {
+  position:relative; flex:none; min-height:24px; padding:2px 7px; gap:4px; margin:0 0 0 auto; font-size:11px;
+  box-shadow:0 1.5px var(--ink); border:1.4px solid var(--ink);
+}
+.mini-market .price-download::after {content:""; position:absolute; inset:-9px -5px}
+.mini-market .price-download svg {width:13px; height:13px}
+.mini-market .help-wrap {flex:0 1 auto; min-width:0}
+.mini-market .drop-sync {
+  display:flex; align-items:center; gap:5px; padding:4px 0; min-height:32px;
+  background:none; border:0; color:var(--muted); font-size:clamp(10.5px,2.85cqw,12px);
+  text-align:left; line-height:1.2; text-wrap:balance;
+}
+.mini-market .drop-sync::before {width:9px; height:9px; border-width:1.5px; background:var(--sun)}
+.mini-market .drop-times {width:258px; z-index:20; padding:11px 14px; gap:6px}
+@container (max-width:405px) {
+  .mini-market-title {gap:7px}
+  .mini-market .price-download {padding-inline:6px; font-size:10px}
+  .mini-market .drop-sync {font-size:10.5px; letter-spacing:-.02em}
+}
+.mini-promises {
+  display:block; position:relative; width:calc(100% - 32px); height:56px; padding:0; margin:12px auto;
+  border:1.6px solid var(--ink); border-radius:16px; box-shadow:0 3px 0 var(--ink); overflow:hidden;
+  background:#f7efdf; color:var(--ink); text-align:left; appearance:none;
+}
+.mini-promises::before {
+  content:""; position:absolute; inset:10px auto 10px 50%; border-left:1.5px dashed #b6a99d;
+}
+.mini-promises-window {
+  display:block; height:100%; overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent,#000 17%,#000 83%,transparent);
+  mask-image:linear-gradient(transparent,#000 17%,#000 83%,transparent);
+}
+.mini-promises .promises {display:block; height:100%; border-image:none; padding:0}
+.mini-promise-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); height:100%}
+.mini-promise {display:flex; align-items:center; gap:8px; padding-left:22px; white-space:nowrap}
+.mini-promise > span:last-child {display:grid; gap:3px}
+.mini-promise b {font-size:13.5px; font-weight:780; line-height:1.15; letter-spacing:-.3px}
+.mini-promise small {font-size:11.2px; font-weight:400; line-height:1.2; letter-spacing:-.1px; color:#625767}
+.mini-stamp {
+  flex:none; width:28px; height:28px; border:1.7px solid var(--ink); border-radius:9px; transform:rotate(7deg);
+}
+.mini-stamp svg {display:block; width:100%; height:100%; padding:2px}
+.mini-stamp.pointer {background:#f6c1c1; transform:rotate(-8deg)}
+.mini-stamp.infinity {background:#baf0c9}
+.mini-stamp.percent {background:#bea2ee; transform:rotate(-7deg)}
+.mini-stamp.bolt {background:#ffe98a}
+@container (max-width:515px) {
+  .mini-promise {padding-left:13px; gap:6px}
+  .mini-promise b {font-size:12px}
+  .mini-promise small {font-size:11px}
+  .mini-stamp {width:25px; height:25px; border-radius:8px}
+}
+@container (max-width:375px) {
+  .mini-promises {width:calc(100% - 22px); margin-block:10px}
+  .mini-promise {padding-left:6px; gap:5px}
+  .mini-promise b {font-size:11.5px}
+  .mini-promise small {font-size:10.5px}
+  .mini-stamp {width:22px; height:22px; border-radius:7px}
+}
+@container (max-width:334px) {
+  .mini-promise small {letter-spacing:-.35px}
+}
+@container (max-width:319px) {
+  .mini-promise {padding-left:5px; gap:4px}
+  .mini-promise b {font-size:3.55cqw}
+  .mini-promise small {font-size:3.25cqw}
+  .mini-stamp {width:6.25cqw; height:6.25cqw}
+}
+.mini-case {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center;
+  padding:clamp(2px,calc(var(--mini-space) * .035 - 21.5px),6px) 0; font-size:clamp(13px,3.5cqw,15px); line-height:1.17; font-weight:570; letter-spacing:-.02em;
+}
+.mini-case + .mini-case {border-top:1px solid #e6ddd9}
+.mini-case-art {display:grid; place-items:center; width:43px; height:clamp(36px,calc(var(--mini-space) * .05 + 2px),39px); border-radius:11px; background:#e9defb}
+.mini-case:nth-child(2) .mini-case-art {background:#ffe5cb}
+.mini-case:nth-child(3) .mini-case-art {background:#f9eab8}
+.mini-case:nth-child(4) .mini-case-art {background:#d9eaf8}
+.mini-case:nth-child(5) .mini-case-art {background:#fadce0}
+.mini-case-art img {width:40px; height:36px; object-fit:contain}
+.mini-case strong {text-align:right; font-size:15px; font-weight:720; font-variant-numeric:tabular-nums}
+.mini-case small {font-size:11px; font-weight:570; color:var(--muted)}
+@container (max-width:380px) {
+  .mini-hero {min-height:84px}
+  .mini-case {gap:7px; padding-block:2.3px}
+  .mini-case-art,.mini-case-art img {width:36px; height:31px}
+}
+
+#mini-profile {padding-inline:var(--mini-gutter)}
+.mini-person {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+  gap:5px 12px; margin:9px 0 20px; padding-left:2px;
+}
+.mini-portrait {
+  width:57px; aspect-ratio:1; border:1.75px solid var(--ink); border-radius:50%;
+  box-shadow:0 2px var(--ink); background:var(--mint); overflow:hidden;
+}
+.mini-portrait img {display:block; width:100%; height:100%; object-fit:cover}
+.mini-person h2 {
+  font-size:22px; font-weight:770; line-height:1.1; letter-spacing:-.042em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.mini-person p {font-size:12px; margin:5px 0 0; line-height:1.2; color:var(--muted); overflow-wrap:anywhere}
+@container (max-width:380px) {
+  .mini-portrait {width:49px}
+  .mini-person {column-gap:9px}
+  .mini-person h2 {font-size:20px}
+  .mini-person p {font-size:11px}
+}
+@container (max-width:350px) {
+  .mini-person p {font-size:10px}
+}
+@container (max-width:325px) {
+  .mini-portrait {width:45px}
+  .mini-person h2 {font-size:19px}
+}
+@container (max-width:319px) {
+  .mini-person {min-height:50px}
+}
+.mini-funds {
+  position:relative; isolation:isolate; display:block; padding:1px 1px 6px;
+  filter:drop-shadow(1px 3px 0 var(--ink));
+}
+#mini-profile .mini-stub {
+  position:absolute; inset:0; z-index:-1; width:100%; height:100%; overflow:visible;
+  fill:#cbb3f4; stroke:var(--ink); stroke-width:1.75;
+}
+.mini-funds-link {position:absolute; inset:0; z-index:1; border-radius:20px}
+.mini-funds:has(.mini-funds-link:active) {transform:translateY(2px); filter:drop-shadow(0 1px 0 var(--ink))}
+.mini-funds h2::after {content:" ↗"; font-weight:650}
+.mini-balance-error {margin-top:12px; font-size:14px}
+.mini-balance-error button {border:0; background:none; color:inherit; text-decoration:underline}
+.mini-profile-links {margin-top:19px}
+.mini-profile-links a {
+  display:flex; align-items:center; gap:12px; min-height:67px;
+  font-weight:620; font-size:16px; letter-spacing:-.023em;
+}
+.mini-profile-links a + a {border-top:1px solid #e6ddd9}
+.mini-profile-links span {display:grid; place-items:center; width:42px; height:39px; background:var(--mint); border-radius:12px}
+.mini-profile-links a:nth-child(2) span {background:#e8dcfc}
+.mini-profile-links a:nth-child(3) span {background:#ffedb2}
+#mini-api span {background:#d9ebfc}
+#mini-admin span {background:#ffe0dc}
+.mini-profile-links a::after {
+  content:""; width:8px; height:8px; margin:0 10px 0 auto; color:var(--muted);
+  border-top:2px solid; border-right:2px solid; transform:rotate(45deg);
+}
+.mini-signin {
+  display:grid; gap:15px; padding:18px; margin:9px 0 20px;
+  background:var(--mint); border:1.75px solid var(--ink); border-radius:19px;
+  box-shadow:1px 3px var(--ink); font-size:15px; font-weight:520;
+}
+.mini-login-link {width:100%}
+.mini-profile-actions {display:flex; flex-wrap:wrap; justify-content:center; align-items:center}
+.mini-profile-actions button {
+  display:flex; align-items:center; gap:6px; min-height:44px; margin:11px auto 0;
+  font-size:14px; color:var(--muted); font-weight:600; border:0; background:none;
+}
+.mini-profile-actions button svg {width:18px; height:18px}
+@container (max-width:350px) {
+  .mini-profile-actions button {font-size:12px; padding-inline:2px; gap:4px}
+}
+
+@media (max-height:640px) {
+  .mini-person {margin-bottom:13px}
+  .mini-profile-links a {min-height:56px}
+  .mini-profile-actions button {margin-top:4px}
+}
+
+/* Only the Telegram cabinet shares the space above the fixed navigation.
+   The visible links (including Admin if present) share the remaining height.
+   On very short screens min-content keeps Support reachable by scrolling. */
+.telegram-mini-app #content:has(> #mini-profile:not([hidden])) {
+  display:flex; flex-direction:column;
+  height:var(--mini-visible); min-height:min-content;
+}
+.telegram-mini-app #mini-profile {
+  --profile-gap:clamp(4px,calc((var(--mini-room) - 570px) * .1),19px);
+  display:flex; flex-direction:column; flex:1;
+}
+.telegram-mini-app .mini-person {margin-block:min(9px,var(--profile-gap)) var(--profile-gap)}
+.telegram-mini-app .mini-profile-links {display:contents}
+.telegram-mini-app .mini-funds {margin-bottom:var(--profile-gap)}
+.telegram-mini-app .mini-profile-links a {flex:1; min-height:44px; max-height:67px}
+.telegram-mini-app .mini-profile-actions button {margin-top:max(0px,calc(var(--profile-gap) - 8px))}
+@media (max-height:620px) {
+  html.telegram-mini-app #mini-profile-title {min-height:34px}
+  .telegram-mini-app .mini-funds .mini-wallet-summary {padding-block:5px 8px}
+  .telegram-mini-app .mini-funds dl {margin-top:4px; padding-top:5px; gap:4px}
+}
+/* An active sale adds a reminder above the cabinet. */
+.telegram-mini-app #open-deals:not([hidden]) ~ #mini-profile {
+  --profile-gap:4px;
+}
+.telegram-mini-app #open-deals:not([hidden]) ~ #mini-profile .mini-wallet-art {height:57px}
+.telegram-mini-app #open-deals:not([hidden]) ~ #mini-profile .mini-portrait {width:44px}
+/* With both the reminder and the admin link, the two short labels fit side by side. */
+@media (max-height:650px) {
+  .telegram-mini-app #open-deals:not([hidden]) ~ #mini-profile .mini-profile-links:has(#mini-admin:not([hidden])) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(44px,1fr);
+    flex:1; margin-top:0;
+  }
+  .telegram-mini-app .mini-profile-links a:not(#mini-api,#mini-admin) {grid-column:1/-1}
+  .telegram-mini-app #open-deals:not([hidden]) ~ #mini-profile:has(#mini-admin:not([hidden])) :is(#mini-api,#mini-admin) {
+    gap:6px; font-size:14px;
+  }
+}

@@ -1,0 +1,274 @@
+/* Общие элементы истории продаж и выводов. */
+.mini-history-head {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr);
+  column-gap:12px;
+  align-items:center;
+  margin-bottom:18px;
+}
+.mini-history-head [data-mini-back] {
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  border:1.75px solid var(--ink);
+  border-radius:50%;
+  box-shadow:1px 2px var(--ink);
+  background:var(--mint);
+  color:var(--ink);
+}
+.mini-history-head [data-mini-back]:active {transform:translate(1px,2px);box-shadow:none}
+.mini-history-head h1 {
+  margin:0;
+  font-size:clamp(22px,6.6vw,28px);
+  font-weight:800;
+  line-height:1.08;
+  letter-spacing:-.04em;
+}
+.mini-history-head [data-panel-description] {grid-column:2;margin:0;color:var(--muted);font-size:12px;line-height:1.35}
+.mini-history-head [data-panel-description]:empty {display:none}
+.mini-history-empty {
+  margin:4px 0 0;
+  padding:26px 18px;
+  border:1.5px dashed #9b899b;
+  border-radius:15px;
+  text-align:center;
+  font-size:14px;
+  line-height:1.4;
+  color:var(--muted);
+}
+.mini-record {min-width:0}
+.mini-record[data-day]::before {
+  content:attr(data-day);
+  display:block;
+  margin:8px 0 7px 2px;
+  font-size:13px;
+  line-height:1.3;
+  font-weight:650;
+  color:var(--muted);
+}
+.mini-record:first-child::before {margin-top:0}
+.mini-record-card {
+  background:#f2efeb;
+  border:1.5px solid var(--ink);
+  border-radius:15px;
+  box-shadow:1px 2px var(--ink);
+}
+.mini-record-open {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) max-content 9px;
+  align-items:center;
+  gap:4px 9px;
+  width:100%;
+  padding:12px;
+  color:var(--ink);
+  text-align:left;
+  line-height:1.15;
+  scroll-margin-block:16px 92px;
+}
+.mini-record-card > .mini-record-open {background:none;border:0;border-radius:inherit}
+.mini-record-card > .deal-resume {display:flex;margin:0 12px 12px;width:calc(100% - 24px)}
+.mini-record-open:active {background:#f7f0dd}
+.mini-record-open::after {
+  content:"";
+  grid-column:4;
+  grid-row:1/3;
+  width:8px;
+  height:8px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(-45deg);
+}
+.mini-record-icon {
+  grid-column:1;
+  grid-row:1/3;
+  display:grid;
+  place-items:center;
+  width:100%;
+  aspect-ratio:1;
+  border-radius:12px;
+  background:var(--mint);
+  overflow:hidden;
+}
+.mini-record-icon.live {color:#553e7a;background:#e8d9ff}
+.mini-record-icon.wait {color:#6d4e14;background:#ffebaa}
+.mini-record-icon.good {color:#26563a;background:#cbeed2}
+.mini-record-icon.bad {color:#793744;background:#f8d8d8}
+.mini-record-title,.mini-record-sub {grid-column:2;min-width:0;overflow-wrap:anywhere}
+.mini-record-title {grid-row:1;font-size:14px;font-weight:700}
+.mini-record-sub {grid-row:2;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mini-record-money {
+  grid-column:3;
+  grid-row:1;
+  justify-self:end;
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:-.025em;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.mini-record-money small {font-size:10px;font-weight:650}
+.mini-history .mini-record-open > .status {
+  grid-column:3;
+  grid-row:2;
+  justify-self:end;
+  font-size:11px;
+  border:0;
+  padding:4px 7px;
+  gap:4px;
+  overflow-wrap:anywhere;
+}
+.mini-record-open > .status::before {width:5px;height:5px}
+@media (max-width:370px) {
+  .mini-history .mini-record-open {grid-template-columns:32px minmax(0,1fr) max-content 8px;column-gap:6px;padding:10px 8px}
+  .mini-record-title,.mini-record-money {font-size:13px}
+  .mini-record-sub {font-size:10px}
+  .mini-history .mini-record-open > .status {font-size:10px}
+}
+
+/* История продаж и трейды. */
+html.mini-layout #history.mini-history {
+  width:100%;
+  margin:0 auto;
+  padding:var(--mini-heading-top) var(--mini-gutter) 16px;
+  border:0;
+  box-shadow:none;
+  border-radius:0;
+  background:none;
+}
+html.mini-layout #history.mini-history .mini-record-list:not(:empty) {padding:0 0 16px;gap:10px}
+#history.mini-history > .notice {margin-inline:0}
+
+/* Список остаётся на месте, пока партнёр смотрит отдельную операцию. */
+.mini-details {width:min(440px,calc(100% - 28px));border-radius:18px}
+/* При загрузке трейдов окно растёт вниз, заголовок и крестик остаются на месте. */
+#mini-sale-details,
+#deal-dialog:has(.dialog-inner > .deal-summary):has(.dialog-inner > .modal-actions) {
+  --details-top:clamp(12px,calc(var(--mini-room) * .05),32px);
+  --details-height:calc(var(--mini-room) - var(--details-top) - 12px);
+  margin-block:var(--details-top) auto;
+  max-height:var(--details-height);
+}
+.mini-details > .dialog-top {
+  position:sticky;top:0;z-index:2;align-items:center;margin:0;
+  padding:12px 14px 9px;background:var(--paper);
+}
+.mini-details h2 {font-size:21px}
+.mini-details > .record-content {padding:0 14px 15px;border:0;overflow-wrap:anywhere}
+.mini-detail-summary {
+  display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,max-content);
+  align-items:center;gap:8px;padding:10px;
+  border-radius:12px;background:#f3ecdf;
+}
+.mini-detail-summary .mini-record-icon {grid-row:1}
+.mini-detail-summary strong {font-size:18px;font-weight:780;line-height:1.1;letter-spacing:-.03em}
+.mini-detail-summary small {font-size:11px;letter-spacing:0}
+.mini-detail-summary p,.mini-detail-date {font-size:12px;color:var(--muted)}
+.mini-detail-date {display:block;margin:10px 0 2px}
+.mini-details .status,#deal-dialog .deal-route .status {font-size:11px;gap:4px;padding:3px 6px}
+.mini-details .status::before,#deal-dialog .deal-route .status::before {width:5px;height:5px}
+.mini-details .payout-details {margin-top:10px}
+.mini-details .payout-details > div {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding-top:8px;border-top:1px dashed var(--line)}
+.mini-details .payout-details dt {font-size:12px;font-weight:600}
+.mini-details .payout-details dd {font-size:12px;line-height:1.4;user-select:text}
+.mini-details .trade-assets-title {font-size:13px}
+.mini-details .recipient-record {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;
+  padding:9px 0 0;border:0;border-top:1px dashed var(--line);border-radius:0;min-width:0;
+}
+.mini-details .recipient-record > .meta {font-size:11px;margin:0}
+.mini-details .recipient-record > :is(.trade-list,.status) {grid-column:1/-1;margin:0}
+.mini-details .trade-record > summary {grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:9px}
+.mini-details .trade-record > summary::-webkit-details-marker {display:none}
+.mini-details .trade-record > summary > .record-label {grid-column:1;grid-row:1;gap:6px}
+.mini-details .trade-record > summary > :is(.record-date,.record-credit) {
+  grid-column:1/3;grid-row:2;font-size:clamp(10px,2.8vw,11px);margin:0;
+}
+.mini-details .trade-record > summary > .record-amount {grid-column:3;grid-row:2;font-size:13px;container-type:normal}
+.mini-details .trade-record > summary > .trade-status-action {grid-column:2/4;grid-row:1;justify-self:end}
+.mini-details .trade-record .history-offer-label > .meta {display:none}
+.mini-details .trade-record .record-content {padding:9px 7px}
+.mini-details .trade-items {min-width:245px;font-size:11px}
+.mini-details .trade-record .record-credit {white-space:normal}
+.mini-details .deal-account-identity,#deal-dialog .deal-account-identity {font-size:13px;gap:6px}
+.mini-details .avatar,#deal-dialog .deal-account-identity .avatar {width:22px;height:22px}
+
+/* Длинные списки трейдов прокручиваются отдельно от таймера и действий. */
+#deal-dialog:has(.dialog-inner > .deal-summary):has(.dialog-inner > .modal-actions) {width:min(474px,calc(100% - 28px))}
+#deal-dialog .dialog-inner:has(> .deal-summary):has(> .modal-actions) {
+  display:flex;flex-direction:column;gap:9px;padding:14px;max-height:calc(var(--details-height) - 6px);
+}
+#deal-dialog .dialog-inner:has(> .deal-summary) > :not(.deal-routes) {flex:none;margin:0}
+#deal-dialog .dialog-inner:has(> .deal-summary) h2 {font-size:clamp(17px,4.9vw,20px)}
+#deal-dialog .dialog-inner:has(> .deal-summary) .id-text {margin-top:3px;font-size:11px}
+#deal-dialog .deal-summary {gap:6px 18px}
+#deal-dialog .deal-summary dt {font-size:12px}
+#deal-dialog .deal-summary dd {font-size:16px;line-height:1.15}
+#deal-dialog .timer {padding:7px 10px;font-size:13px}
+#deal-dialog .timer strong {font-size:20px}
+#deal-dialog .dialog-lead {font-size:13px;line-height:1.35}
+#deal-dialog .deal-routes {
+  display:flex;flex-direction:column;gap:8px;margin:0;min-height:min(104px,30dvh);
+  overflow:auto;overscroll-behavior:contain;
+}
+#deal-dialog .deal-route {grid-template-columns:minmax(0,1fr);flex:none}
+#deal-dialog .deal-route-owner {
+  display:flex;align-items:center;gap:5px;white-space:nowrap;
+  padding:6px 9px;border-right:0;border-bottom:1px dashed #ae9dac;
+}
+#deal-dialog .deal-route-owner .deal-account-identity {flex:1}
+.mini-details .deal-account-identity strong,#deal-dialog .deal-account-identity strong {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+@media (max-width:410px) {
+  #deal-dialog .deal-route-owner .deal-route-label > span {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  }
+}
+#deal-dialog .deal-route-label,#deal-dialog .deal-route-owner > .meta {font-size:11px;margin:0}
+#deal-dialog .deal-route-owner > .meta {flex:none;margin-left:auto}
+#deal-dialog .deal-route-offers {position:relative;padding:6px 9px}
+#deal-dialog .deal-route-offers > .deal-route-label {margin-bottom:4px}
+#deal-dialog .deal-route-offers:has(> .status) {
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px;
+}
+#deal-dialog .deal-route-offers:has(> .status) > .deal-route-label {margin:0}
+#deal-dialog .deal-route-offers > .status {margin-left:auto}
+#deal-dialog .deal-route-offers > .deal-offers {width:100%}
+#deal-dialog .deal-offer {padding-block:6px}
+#deal-dialog .deal-offer:first-child {padding-top:0}
+#deal-dialog .deal-offer:last-child {padding-bottom:0}
+#deal-dialog .deal-offer-terms {font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+#deal-dialog .deal-offer-heading {flex-wrap:nowrap;gap:6px}
+#deal-dialog .deal-offer-heading > .status {flex:none}
+#deal-dialog .deal-held-number {font-size:10px;font-weight:500;color:var(--muted)}
+#deal-dialog .deal-offer:only-child .deal-held-number {position:absolute;top:6px;right:9px}
+#deal-dialog .deal-offer-terms > .record-credit {font-size:11px;margin:0}
+#deal-dialog .deal-offer-reference a {display:inline-flex;align-items:center;gap:3px;min-height:26px}
+#deal-dialog .dialog-inner:has(> .deal-summary) .modal-actions {gap:8px}
+#deal-dialog .dialog-inner:has(> .deal-summary) .modal-actions .btn {padding:8px;min-height:40px;flex:1 1 0;font-size:13px}
+#deal-dialog .dialog-inner:has(> .deal-summary) .notice {padding:8px 10px;font-size:13px}
+:is(.deal-receipt,.payout-panel) footer {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;
+  padding:12px 15px 15px;border-top:1px solid #c9bdc6;
+}
+.deal-receipt ol {padding:16px}
+:is(.deal-receipt,.payout-panel) footer .btn {
+  min-width:0;min-height:44px;gap:5px;padding:7px 6px;font-size:13px;font-weight:650;line-height:1.2;text-align:center;text-decoration:none;
+}
+:is(.deal-receipt,.payout-receipt) footer .btn span {font-size:16px;line-height:1}
+@media (max-width:399px) {
+  :is(.deal-receipt,.payout-panel) footer .btn {padding-inline:4px;gap:3px;font-size:12px;letter-spacing:-.015em}
+  :is(.deal-receipt,.payout-receipt) footer .btn span {font-size:14px}
+}
+@media (max-width:365px) {
+  .mini-details > .record-content {padding-inline:11px}
+  .mini-detail-summary {grid-template-columns:32px minmax(0,1fr);gap:3px 8px}
+  .mini-detail-summary .mini-record-icon {grid-row:1/3}
+  .mini-detail-summary .status {grid-column:2}
+  .mini-details .trade-record > summary {padding:8px 6px}
+  .mini-details .status,#deal-dialog .deal-route .status {font-size:10px;gap:3px;padding-inline:5px}
+  #deal-dialog .deal-offer-terms {gap:4px;font-size:11px}
+  #deal-dialog .deal-offer-terms > .record-credit {font-size:10px}
+}
