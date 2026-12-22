@@ -3,9 +3,7 @@
     "method": "POST",
     "path": "/users",
     "user": false,
-    "query": [
-
-    ],
+    "query": [],
     "body": true,
     "idempotent": false
   },
@@ -13,9 +11,7 @@
     "method": "POST",
     "path": "/users/{user_id}/block",
     "user": false,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -23,9 +19,7 @@
     "method": "POST",
     "path": "/users/{user_id}/activate",
     "user": false,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -33,9 +27,7 @@
     "method": "GET",
     "path": "/users/{user_id}/profile",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -43,9 +35,7 @@
     "method": "GET",
     "path": "/users/{user_id}/sale-terms",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -63,9 +53,7 @@
     "method": "POST",
     "path": "/users/{user_id}/deals",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": true,
     "idempotent": true
   },
@@ -88,9 +76,7 @@
     "method": "GET",
     "path": "/users/{user_id}/deals/{deal_id}",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -98,9 +84,7 @@
     "method": "POST",
     "path": "/users/{user_id}/deals/{deal_id}/finish",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": true,
     "idempotent": false
   },
@@ -108,9 +92,7 @@
     "method": "GET",
     "path": "/users/{user_id}/wallet",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -118,9 +100,7 @@
     "method": "GET",
     "path": "/users/{user_id}/withdrawal-methods",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -128,9 +108,7 @@
     "method": "POST",
     "path": "/users/{user_id}/withdrawals",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": true,
     "idempotent": true
   },
@@ -153,9 +131,7 @@
     "method": "GET",
     "path": "/users/{user_id}/withdrawals/{withdrawal_id}",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -163,9 +139,7 @@
     "method": "POST",
     "path": "/users/{user_id}/withdrawals/{withdrawal_id}/cancel",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
@@ -173,9 +147,7 @@
     "method": "GET",
     "path": "/users/{user_id}/prices",
     "user": true,
-    "query": [
-
-    ],
+    "query": [],
     "body": false,
     "idempotent": false
   },
