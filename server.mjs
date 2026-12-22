@@ -89,7 +89,7 @@ const server = createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://community.akamai.steamstatic.com https://community.fastly.steamstatic.com https://avatars.steamstatic.com",
+    "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.steamstatic.com https://*.steamusercontent.com https://steamcdn-a.akamaihd.net https://steamcommunity-a.akamaihd.net https://steamuserimages-a.akamaihd.net https://raw.githubusercontent.com/ByMykel/counter-strike-image-tracker/main/static/panorama/images/econ/",
   );
   const host = '127.0.0.1:' + server.address().port;
   if (req.headers.host !== host) return error(res, 403, 'forbidden', 'Access denied.');
