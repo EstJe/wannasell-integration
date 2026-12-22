@@ -153,9 +153,11 @@ function createWallet({
 
   function periodically(signal, alive, refresh) {
     let timer, pending = false;
+    // В демо код работает в родительской странице: sandbox iframe запрещает
+    // собственные таймеры. В отдельном проекте глобальные таймеры те же.
     const schedule = () => {
-      window.clearTimeout(timer);
-      if (!signal.aborted && alive()) timer = window.setTimeout(tick, 15000);
+      clearTimeout(timer);
+      if (!signal.aborted && alive()) timer = setTimeout(tick, 15000);
     };
     async function tick() {
       if (signal.aborted || !alive()) return;
@@ -168,7 +170,7 @@ function createWallet({
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) void tick();
     }, { signal });
-    signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true });
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
     schedule();
   }
 
@@ -312,7 +314,7 @@ function createWallet({
       }
       const left = Math.max(0, Math.ceil((Date.parse(payout.cancel_until) - now()) / 1000));
       block.querySelector('[data-countdown]').textContent = pad(Math.floor(left / 60)) + ':' + pad(left % 60);
-      window.setTimeout(tick, 1000);
+      setTimeout(tick, 1000);
     }
     tick();
 
