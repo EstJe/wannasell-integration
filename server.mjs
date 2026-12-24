@@ -33,9 +33,34 @@ function error(res, status, code, message) {
   res.end(JSON.stringify({ error: { code, message } }));
 }
 
+// Для вставки в Excel браузеру нужны пиксели изображения с того же домена.
+// Принимаем только идентификатор предмета. Адрес CDN и размер заданы здесь,
+// ключ интеграции, заголовки и cookie клиента на CDN не передаются.
+async function steamThumbnail(res, id) {
+  const controller = new AbortController();
+  res.once('close', () => controller.abort());
+  const response = await fetch('https://community.akamai.steamstatic.com/economy/image/' + id + '/120fx72f', {
+    redirect: 'error',
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]),
+  });
+  const type = response.headers.get('content-type')?.split(';')[0];
+  if (!response.ok || !['image/png', 'image/jpeg', 'image/webp'].includes(type)) {
+    await response.body?.cancel();
+    return error(res, 404, 'image_unavailable', 'Image unavailable.');
+  }
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Cache-Control': 'private, max-age=86400',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+  });
+  await pipeline(Readable.fromWeb(response.body), res);
+}
+
 // Публикуем только файлы интерфейса. Файл .env и код сервера не раздаются.
 async function serveFile(req, res) {
   const path = req.url === '/' ? '/index.html' : req.url;
+  const thumbnail = /^\/assets\/steam\/([\w-]{1,2048})$/.exec(path);
+  if (thumbnail && req.headers['sec-fetch-site'] !== 'cross-site') return steamThumbnail(res, thumbnail[1]);
   if (path !== '/index.html' && !/^\/(js|styles|assets)\/[\w-]+\.\w+$/.test(path)) {
     return error(res, 404, 'not_found', 'Not found.');
   }

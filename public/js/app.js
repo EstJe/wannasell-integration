@@ -940,7 +940,7 @@ function mountMiniPromises(button, signal) {
   let allocationParts = [], groupedInventory, allGroups = [], groupedQuery, queriedGroups = [];
   let searchTimer, pendingSearch;
   let saleView, inventoryFrame, inventoryDirty = false, imageVisit = 0;
-  let inventoryTotals;
+  let inventoryTotals, updateExport;
   const cachedItemNodes = new Map(), cachedItemLimit = 96;
   let groupsByKey = new Map();
   const inventoryLists = new Map();
@@ -1130,6 +1130,8 @@ function mountMiniPromises(button, signal) {
           </div>
           <div class="ticket-perforation" aria-hidden="true"></div>
           <div class="ticket-action"><button type="button" class="sell-action" data-sell>Продать<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button><p class="meta" role="status" data-sale-feedback hidden></p>
+            <button type="button" class="inventory-export" data-inventory-export disabled>Скачать цены</button>
+            <p class="export-error" role="status" data-export-error hidden>Не удалось скачать цены. Попробуйте ещё раз.</p>
           </div>
         </aside>
         <div class="selection-accounts"><div class="accounts-heading"><h2>Аккаунты Steam</h2>
@@ -1156,6 +1158,15 @@ function mountMiniPromises(button, signal) {
     root.querySelector('[data-history]').onclick = () => go('sell-history');
     root.querySelector('[data-add]').onclick = () => { flushInventoryChanges(); add(); };
     root.querySelector('[data-sell]').onclick = confirmSale;
+    updateExport = mountInventoryExport({
+      button: root.querySelector('[data-inventory-export]'),
+      feedback: root.querySelector('[data-export-error]'),
+      signal: page.signal,
+      imageURL,
+      flush: flushInventoryChanges,
+      // Поиск и прокрутка меняют только видимые карточки. В файле нужен весь выбор.
+      readRows: () => inventoryExportRows(allGroups, countPicked),
+    });
     root.querySelector('[data-all-owners]').onclick = () => filterOwner('');
     const searchInput = root.querySelector('[data-search]'), searchSignal = page.signal;
     searchInput.oninput = (event) => {
@@ -1697,6 +1708,11 @@ function mountMiniPromises(button, signal) {
     setText(root.querySelector('[data-count]'), count);
     const loading = [...inventories.values()].some((state) => state.loading);
     setProperty(root.querySelector('[data-sell]'), 'disabled', !count || submitting || loading);
+    const participants = [...inventories].filter(([link]) => !filter.size || filter.has(link));
+    updateExport({
+      loading, empty: !participants.length,
+      failed: participants.filter(([, state]) => state.error).length,
+    });
     for (const control of root.querySelectorAll('[data-add], [data-remove], [data-filter], [data-retry-inventory], [data-all-owners]')) {
       setProperty(control, 'disabled', submitting || control.dataset.state === 'loading');
     }
